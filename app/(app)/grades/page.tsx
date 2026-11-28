@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Calculator, FlaskConical, ShieldCheck, BarChart3, LayoutGrid, ChevronRight, TrendingUp, TrendingDown, ScanSearch } from "lucide-react";
+import { Calculator, FlaskConical, ShieldCheck, BarChart3, LayoutGrid, ChevronRight, TrendingUp, TrendingDown, ScanSearch, Eye, EyeOff } from "lucide-react";
 import { useApp } from "@/app/providers";
 import { subjectStats, examCheck, formatGrade } from "@/lib/calculations/grades";
 import { SubjectDetailModal } from "@/components/grades/SubjectDetailModal";
@@ -31,6 +31,13 @@ function GradesView() {
   const [tab, setTab] = useState(tabParam ?? "overview");
   const [detailId, setDetailId] = useState<string | null>(params.get("subject"));
   const [calcSubject, setCalcSubject] = useState(params.get("subject") ?? data.subjects[0]?.id ?? "");
+  const [showEmptySubjects, setShowEmptySubjects] = useState(false);
+  const subjectsWithGrades = useMemo(
+    () => data.subjects.filter((s) => data.grades.some((g) => g.subjectId === s.id && !g.fake)),
+    [data.subjects, data.grades]
+  );
+  const emptySubjectCount = data.subjects.length - subjectsWithGrades.length;
+  const visibleSubjects = showEmptySubjects ? data.subjects : subjectsWithGrades;
 
   useEffect(() => {
     if (params.get("tab")) setTab(params.get("tab")!);
@@ -73,8 +80,15 @@ function GradesView() {
       </div>
 
       {tab === "overview" && (
+        <>
+        {emptySubjectCount > 0 && (
+          <button onClick={() => setShowEmptySubjects((v) => !v)} className="btn-secondary">
+            {showEmptySubjects ? <EyeOff size={13} /> : <Eye size={13} />}
+            {showEmptySubjects ? "Verberg vakken zonder cijfers" : `Toon ${emptySubjectCount} vak${emptySubjectCount === 1 ? "" : "ken"} zonder cijfers`}
+          </button>
+        )}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {data.subjects.map((subject, i) => {
+          {visibleSubjects.map((subject, i) => {
             const stats = subjectStats(subject.id, data.grades, data.ptaColumns);
             const delta = stats.trend.length > 1 ? stats.trend[stats.trend.length - 1].value - stats.trend[0].value : 0;
             return (
@@ -100,6 +114,8 @@ function GradesView() {
             );
           })}
         </div>
+        {visibleSubjects.length === 0 && <p className="text-sm text-slate-400">Geen vakken met cijfers gevonden. Koppel Magister om cijfers binnen te halen.</p>}
+        </>
       )}
       {tab === "calculator" && <GradeCalculator subjectId={calcSubject} onSubjectChange={setCalcSubject} onAddGrade={(value, weight) => {
         addFakeGrade({

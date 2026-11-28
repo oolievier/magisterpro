@@ -16,7 +16,7 @@ export function MobileTabBar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   const activeMore = !tabs.some((t) => t.href === pathname);
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[68px] items-stretch border-t border-slate-200 bg-white/90 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0b12]/95 lg:hidden">
+    <nav data-mobile-tabbar className="fixed inset-x-0 bottom-0 z-40 flex h-[68px] items-stretch border-t border-slate-200 bg-white/90 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b0b12]/95 lg:hidden">
       {tabs.map((t) => {
         const active = pathname === t.href;
         const Icon = t.icon;

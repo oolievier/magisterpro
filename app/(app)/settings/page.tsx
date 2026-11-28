@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  CalendarDays, CheckCircle2, Copy, ExternalLink, GraduationCap, KeyRound, Link2, Loader2, LogOut, Palette,
+  BellRing, CalendarDays, CheckCircle2, Copy, ExternalLink, GraduationCap, KeyRound, Link2, Loader2, LogOut, Palette,
   Radio, RefreshCw, RotateCcw, ShieldCheck, Sparkles, XCircle,
 } from "lucide-react";
 import { useApp, ACCENTS } from "@/app/providers";
@@ -15,6 +15,7 @@ import {
   publishCalendarFeed, revokeCalendarFeed, rotateCalendarFeed,
 } from "@/lib/calendar";
 import { toast } from "@/components/ui/Toaster";
+import { requestLessonNotificationPermission } from "@/lib/native/notifications";
 import { Pill } from "@/components/ui/Primitives";
 import type { EducationLevel, AccentName, ThemeName } from "@/lib/types";
 
@@ -117,6 +118,13 @@ export default function SettingsPage() {
     revokeCalendarFeed();
     setCalendarToken("");
     toast("Agenda-link verwijderd", "info", "Je rooster staat niet meer in de gekoppelde agenda.");
+  };
+
+  const enableNotifications = async () => {
+    const result = await requestLessonNotificationPermission();
+    if (result === "granted") toast("Meldingen ingeschakeld", "success", "Je krijgt een melding zodra een les uitvalt.");
+    else if (result === "unsupported") toast("Niet beschikbaar", "warning", "Deze browser ondersteunt geen systeemmeldingen.");
+    else toast("Meldingen niet toegestaan", "warning", "Zet meldingen aan in je telefoon- of browserinstellingen.");
   };
 
   const copyFeed = async () => {
@@ -316,6 +324,22 @@ export default function SettingsPage() {
             </button>
           </div>
         )}
+      </section>
+
+      <section className="panel p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-xl bg-rose-500/15 p-2 text-rose-400"><BellRing size={17} /></span>
+            <div>
+              <h2 className="section-title">Uitvalmeldingen</h2>
+              <p className="text-xs text-slate-500 dark:text-white/45">Ontvang een melding zodra Magister of Zermelo een les annuleert.</p>
+            </div>
+          </div>
+          <button onClick={() => void enableNotifications()} className="btn-secondary"><BellRing size={13} /> Meldingen inschakelen</button>
+        </div>
+        <p className="text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
+          In de Android-app gebruikt dit echte systeemmeldingen. In de browser werkt het als je webmeldingen hebt toegestaan; anders verschijnt er een melding in de app zelf.
+        </p>
       </section>
 
       <section className="panel p-5">

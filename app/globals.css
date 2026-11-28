@@ -100,3 +100,42 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Telefoon: compactere knoppen en tekst, zonder de desktop-layout te raken. */
+@media (max-width: 640px) {
+  .btn { padding: 0.5rem 0.8rem; font-size: 0.8125rem; border-radius: 0.75rem; }
+  .btn-ghost { padding: 0.45rem; }
+  .input { padding: 0.5rem 0.8rem; font-size: 0.8125rem; border-radius: 0.75rem; }
+  .section-title { font-size: 1.05rem; }
+  .label { font-size: 0.625rem; }
+  main { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+  .panel, .panel-raised { border-radius: 1rem; }
+}
+
+/* Capacitor-app: iets strakker schalen en de onderbalk blijft altijd staan. */
+html.native-app { font-size: 14px; }
+html.native-app body { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+html.native-app header { height: 3.6rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+html.native-app main {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.75rem;
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
+html.native-app .btn { padding: 0.42rem 0.7rem; font-size: 0.78rem; border-radius: 0.7rem; gap: 0.35rem; }
+html.native-app .btn-ghost { padding: 0.35rem; }
+html.native-app .input { padding: 0.42rem 0.7rem; font-size: 0.78rem; border-radius: 0.7rem; }
+html.native-app .chip,
+html.native-app .label,
+html.native-app .new-badge { font-size: 0.58rem; }
+html.native-app .section-title { font-size: 1rem; }
+html.native-app .panel,
+html.native-app .panel-raised { border-radius: 0.9rem; }
+html.native-app nav[data-mobile-tabbar] {
+  display: flex !important;
+  height: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html.native-app nav[data-mobile-tabbar] a,
+html.native-app nav[data-mobile-tabbar] button { gap: 0.1rem; font-size: 0.58rem; }
+html.native-app nav[data-mobile-tabbar] svg { width: 17px; height: 17px; }

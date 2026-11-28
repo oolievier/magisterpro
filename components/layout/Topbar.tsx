@@ -19,8 +19,9 @@ export function Topbar({ onSearch }: { onSearch: () => void }) {
 
   const unenrolled = choiceGroups.filter((g) => g.mandatory && !state.enrollments[g.id]);
   const soonAssignments = data.eloAssignments.filter((e) => e.status === "open" && hoursUntil(e.deadline, now) <= 48);
-  const changes = data.appointments.filter((a) => a.isNew && new Date(a.start) >= now);
-  const alerts = unenrolled.length + soonAssignments.length + changes.length;
+  const changes = data.appointments.filter((a) => a.isNew && !a.cancelled && new Date(a.start) >= now);
+  const cancellations = data.appointments.filter((a) => a.cancelled && new Date(a.end) >= now);
+  const alerts = unenrolled.length + soonAssignments.length + changes.length + cancellations.length;
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/70 px-4 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#0a0a10]/70 lg:px-7">
@@ -90,10 +91,16 @@ export function Topbar({ onSearch }: { onSearch: () => void }) {
                     <ArrowUpRight size={14} className="mt-1 text-slate-400" />
                   </Link>
                 ))}
+                {cancellations.map((a) => (
+                  <Link key={`uitval-${a.id}`} href="/schedule" onClick={() => setAlertsOpen(false)} className="flex items-start gap-2.5 rounded-xl p-2.5 transition hover:bg-rose-500/5">
+                    <span className="rounded-lg bg-rose-500/15 p-1.5 text-rose-400"><AlertTriangle size={14} /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800 dark:text-white/90">Les uitgevallen</span><span className="block text-[11px] text-slate-400">{a.title} · {a.location}</span></span>
+                  </Link>
+                ))}
                 {changes.map((a) => (
                   <Link key={a.id} href="/schedule" onClick={() => setAlertsOpen(false)} className="flex items-start gap-2.5 rounded-xl p-2.5 transition hover:bg-slate-50 dark:hover:bg-white/5">
                     <span className="rounded-lg bg-amber-500/15 p-1.5 text-amber-400"><CalendarClock size={14} /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800 dark:text-white/90">{a.cancelled ? "Les uitgevallen" : "Lokaal gewijzigd"}</span><span className="block text-[11px] text-slate-400">{a.title} · {a.location}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800 dark:text-white/90">Lokaal gewijzigd</span><span className="block text-[11px] text-slate-400">{a.title} · {a.location}</span></span>
                   </Link>
                 ))}
                 {soonAssignments.map((e) => (

@@ -8,9 +8,10 @@ import { CommandPalette } from "./CommandPalette";
 import { MobileTabBar, MobileMoreSheet } from "./MobileTabBar";
 import { FocusDock } from "./FocusDock";
 import { Toaster } from "@/components/ui/Toaster";
+import { notifyCancellations } from "@/lib/native/notifications";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { state } = useApp();
+  const { state, appointments } = useApp();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -32,6 +33,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    const markNative = () => {
+      document.documentElement.classList.add("native-app");
+      document.documentElement.setAttribute("data-native-app", "true");
+    };
+    const win = window as Window & { Capacitor?: { isNativePlatform?: () => boolean } };
+    if (win.Capacitor?.isNativePlatform?.()) markNative();
+    else {
+      void import("@capacitor/core")
+        .then(({ Capacitor }) => { if (!disposed && Capacitor.isNativePlatform()) markNative(); })
+        .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+      document.documentElement.classList.remove("native-app");
+      document.documentElement.removeAttribute("data-native-app");
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!appointments.length) return;
+    const timer = window.setTimeout(() => { void notifyCancellations(appointments); }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [appointments]);
 
   return (
     <div className="min-h-screen">

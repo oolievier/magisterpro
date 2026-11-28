@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -37,14 +37,16 @@ function ScheduleView() {
 
   useEffect(() => { if (params.get("kwt") === "1" && data.choiceGroups[0]) setKwtGroup(data.choiceGroups[0]); }, [params, data.choiceGroups]);
 
-  /** Pijltjes (toetsenbord én knoppen) schuiven altijd precies één week. */
-  const shiftWeek = (direction: -1 | 1) => {
+  /** Dagweergave schuift één dag; alle andere weergaven schuiven één week. */
+  const stepDays = view === "dag" ? 1 : 7;
+  const stepLabel = view === "dag" ? "dag" : "week";
+  const shiftPeriod = useCallback((direction: -1 | 1) => {
     setSelectedDay((current) => {
       const date = new Date(`${current}T12:00:00`);
-      date.setDate(date.getDate() + direction * 7);
+      date.setDate(date.getDate() + direction * stepDays);
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     });
-  };
+  }, [stepDays]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -54,11 +56,11 @@ function ScheduleView() {
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(target.tagName))) return;
       event.preventDefault();
-      shiftWeek(event.key === "ArrowRight" ? 1 : -1);
+      shiftPeriod(event.key === "ArrowRight" ? 1 : -1);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedAppointment, addOpen, kwtGroup]);
+  }, [selectedAppointment, addOpen, kwtGroup, shiftPeriod]);
 
   const allAppointments = useMemo(() => [...appointments, ...customTests], [appointments, customTests]);
   const filtered = useMemo(() => allAppointments.filter((a) => subjectFilter === "all" || a.subjectId === subjectFilter), [allAppointments, subjectFilter]);
@@ -149,11 +151,11 @@ function ScheduleView() {
           <option value="all">Alle vakken</option>{data.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
-          <button title="Vorige week (←)" aria-label="Vorige week" onClick={() => shiftWeek(-1)} className="btn-ghost !p-1.5"><ChevronLeft size={15} /></button>
+          <button title={`Vorige ${stepLabel} (←)`} aria-label={`Vorige ${stepLabel}`} onClick={() => shiftPeriod(-1)} className="btn-ghost !p-1.5"><ChevronLeft size={15} /></button>
           <input type="date" aria-label="Kies datum" className="input !w-auto !border-0 !bg-transparent !py-1.5" value={selectedDay} onChange={(e) => setSelectedDay(e.target.value)} />
-          <button title="Volgende week (→)" aria-label="Volgende week" onClick={() => shiftWeek(1)} className="btn-ghost !p-1.5"><ChevronRight size={15} /></button>
+          <button title={`Volgende ${stepLabel} (→)`} aria-label={`Volgende ${stepLabel}`} onClick={() => shiftPeriod(1)} className="btn-ghost !p-1.5"><ChevronRight size={15} /></button>
         </div>
-        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400"><Radio size={13} className="text-emerald-400" /> Zermelo leidend voor lokaal & uitval · pijltjes = 1 week</span>
+        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400"><Radio size={13} className="text-emerald-400" /> Zermelo leidend voor lokaal & uitval · pijltjes = 1 {stepLabel}</span>
       </div>
 
       {/* Grote rode uitvalmelding */}

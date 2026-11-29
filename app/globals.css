@@ -208,6 +208,9 @@ button:active:not(:disabled) { transform: scale(0.97); }
 }
 .mp-float { animation: mp-float 6s ease-in-out infinite; }
 .mp-fade-up { animation: mp-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Pagina's mounten direct bij client-side navigatie; alleen een korte
+   enter-animatie, zonder exit-wachttijd. */
+.page-enter { animation: mp-fade-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 /* Laatste regel: respecteer de systeeminstelling voor minder beweging. */
 @media (prefers-reduced-motion: reduce) {

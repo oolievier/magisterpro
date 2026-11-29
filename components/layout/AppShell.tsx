@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { useApp } from "@/app/providers";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -68,18 +67,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className={`transition-[padding] duration-300 ${state.sidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-[248px]"}`}>
         <Topbar onSearch={() => setPaletteOpen(true)} />
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.main
-            key={pathname}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12"
-          >
-            {children}
-          </motion.main>
-        </AnimatePresence>
+        {/* Geen AnimatePresence mode="wait": bij client-side navigatie bleef
+            de oude pagina staan tot de exit-animatie klaar was, waardoor je op
+            rooster soms niets zag tot een harde herlading. De nieuwe pagina
+            mount direct en krijgt alleen een korte enter-animatie via CSS. */}
+        <main
+          key={pathname}
+          className="page-enter mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12"
+        >
+          {children}
+        </main>
       </div>
       <MobileTabBar onMore={() => setMoreOpen(true)} />
       <MobileMoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />

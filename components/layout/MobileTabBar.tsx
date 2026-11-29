@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import { LayoutDashboard, GraduationCap, CalendarDays, ListTodo, Menu } from "lucide-react";
 import { NAV } from "./Sidebar";
 
@@ -22,14 +23,14 @@ export function MobileTabBar({ onMore }: { onMore: () => void }) {
         const Icon = t.icon;
         return (
           <Link key={t.href} href={t.href} className={`relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition ${active ? "text-accent" : "text-slate-400 dark:text-white/35"}`}>
-            {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}
+            {active && <motion.span layoutId="mobile-tab-active" transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}
             <Icon size={20} strokeWidth={active ? 2.4 : 1.8} />
             {t.label}
           </Link>
         );
       })}
       <button onClick={onMore} className={`relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium ${activeMore ? "text-accent" : "text-slate-400 dark:text-white/35"}`}>
-        {activeMore && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}
+        {activeMore && <motion.span layoutId="mobile-tab-active" transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />}
         <Menu size={20} />
         Meer
       </button>

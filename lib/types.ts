@@ -283,6 +283,8 @@ export interface PersistedState {
   fakeGrades: Grade[];
   seenIds: string[];
   sidebarCollapsed: boolean;
+  /** Scherm dat direct na het openen van de app wordt getoond. */
+  startupRoute: string;
   /** Door de leerling gekozen vakkleuren, gesleuteld op subjectId. */
   subjectColors: Record<string, string>;
   /** Handmatige correcties op cijferdetectie, op cijfer-id. */

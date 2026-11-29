@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  BellRing, CalendarDays, CheckCircle2, Copy, ExternalLink, GraduationCap, KeyRound, Link2, Loader2, LogOut, Palette,
+  BellRing, CalendarDays, CheckCircle2, Copy, ExternalLink, GraduationCap, House, KeyRound, Link2, Loader2, LogOut, Palette,
   Radio, RefreshCw, RotateCcw, ShieldCheck, Sparkles, XCircle,
 } from "lucide-react";
 import { useApp, ACCENTS } from "@/app/providers";
@@ -26,6 +26,17 @@ const LEVELS: { value: EducationLevel; label: string }[] = [
   { value: "vwo4", label: "4 VWO" },
   { value: "vwo5", label: "5 VWO" },
   { value: "vwo6", label: "6 VWO" },
+];
+
+const START_ROUTES: { href: string; label: string }[] = [
+  { href: "/dashboard", label: "Command Center" },
+  { href: "/schedule", label: "Rooster" },
+  { href: "/grades", label: "Cijfers" },
+  { href: "/planner", label: "Planner" },
+  { href: "/pta", label: "PTA" },
+  { href: "/elo", label: "ELO" },
+  { href: "/messages", label: "Berichten" },
+  { href: "/attendance", label: "Aanwezigheid" },
 ];
 
 export default function SettingsPage() {
@@ -352,6 +363,31 @@ export default function SettingsPage() {
           <div><label className="label">School (uit schoolkoppeling)</label><input className="input" value={c.school} onChange={(e) => setConnection({ school: e.target.value })} /></div>
           <div><label className="label">Niveau</label><select className="input" value={c.level} onChange={(e) => setConnection({ level: e.target.value as EducationLevel })}>{LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</select></div>
         </div>
+      </section>
+
+      <section className="panel p-5">
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="rounded-xl bg-accent/12 p-2 text-accent"><House size={17} /></span>
+          <div>
+            <h2 className="section-title">Startscherm</h2>
+            <p className="text-xs text-slate-500 dark:text-white/45">Kies wat je direct ziet als je de app opent. Bijvoorbeeld je rooster.</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {START_ROUTES.map((route) => {
+            const active = (state.startupRoute || "/dashboard") === route.href;
+            return (
+              <button
+                key={route.href}
+                onClick={() => { patch({ startupRoute: route.href }); toast("Startscherm opgeslagen", "success", `Bij openen zie je nu: ${route.label}.`); }}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${active ? "border-accent bg-accent/10 text-accent" : "border-slate-200 text-slate-500 hover:border-accent/40 hover:text-accent dark:border-white/10 dark:text-white/45"}`}
+              >
+                {route.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[11px] text-slate-400 dark:text-white/35">Deze keuze geldt voor de hele app, ook na herladen en op je telefoon.</p>
       </section>
 
       <section className="panel p-5">

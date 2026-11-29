@@ -81,6 +81,7 @@ const defaultState: PersistedState = {
   gradeOverrides: {},
   seenIds: [],
   sidebarCollapsed: false,
+  startupRoute: "/dashboard",
   subjectColors: {},
   homeworkCompletedAt: {},
   hiddenHomeworkIds: [],
@@ -191,6 +192,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         }
       }
     } catch { /* corrupte cache negeren */ }
+    if (!next.startupRoute || !next.startupRoute.startsWith("/") || next.startupRoute.startsWith("//")) {
+      next.startupRoute = "/dashboard";
+    }
     setState(next);
     setMounted(true);
     const timer = setInterval(() => setNow(new Date()), 20_000);

@@ -91,7 +91,7 @@
   links.className = "mp-links";
   [
     ["Terug naar MagisterPro", "/dashboard"],
-    ["Command Center", "/"],
+    ["Startscherm", "/"],
     ["Cijferstudio", "/grades"],
     ["Rooster", "/schedule"],
     ["Planner", "/planner"],

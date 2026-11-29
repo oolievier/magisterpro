@@ -24,7 +24,7 @@ export const tomorrowISO = (now = new Date()): string => {
 export const clock = (value: number | Date): string => {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
 };
 
 /** Leest een gebouwletter af uit een echte lokaalcode (bijv. "204" -> B). */

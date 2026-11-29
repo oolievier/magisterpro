@@ -404,7 +404,9 @@ export async function fetchLiveData(connection: LiveConnection): Promise<LiveDat
   const host = magisterEnabled ? normalizeMagisterHost(connection.magisterSchool!) : "";
   const accountRes = magisterEnabled ? await magister.getAccount(config) : null;
   if (magisterEnabled && accountRes && !accountRes.ok) {
-    throw new Error(accountRes.error ?? "Kon je Magister-account niet ophalen. Log opnieuw in.");
+    // Status meenemen in de tekst: zo is bij een 401/502 direct duidelijk of de
+    // sessie verlopen is of de schoolserver tijdelijk onbereikbaar was.
+    throw new Error(accountRes.error ?? `Kon je Magister-account niet ophalen (HTTP ${accountRes.status}). Log opnieuw in.`);
   }
   const account: Row = accountRes?.ok ? (accountRes.data as Row) ?? {} : {};
   const person = account.Persoon;

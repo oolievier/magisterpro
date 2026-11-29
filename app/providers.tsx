@@ -22,8 +22,16 @@ interface SavedZermeloKey {
 }
 
 /** Vertaalt ruwe school-API-fouten naar bruikbare Nederlandse tekst. */
-function friendlyLiveError(message: string, zermeloOnly = false): string {
+function friendlyLiveError(message: string, zermeloOnly = false, magisterExtension = false): string {
   const text = message.toLowerCase();
+  if (!zermeloOnly && (
+    text.includes("magister-account") || text.includes("leerlingprofiel") ||
+    text.includes("http 401") || text.includes("http 403")
+  )) {
+    return magisterExtension
+      ? "Je Magister-sessie is niet meer geldig. Ververs de echte Magister-pagina met de extensie actief en klik daarna op Opnieuw."
+      : "Magister accepteert deze sessie niet meer. Log opnieuw in via de Magister-knop.";
+  }
   if (text.includes("invalid_grant") || text.includes("session_expired") || text.includes("expired token") || text.includes("verlopen")) {
     return zermeloOnly
       ? "Je Zermelo-sessie is verlopen. Maak een nieuwe koppelingscode aan via je schoolportaal."
@@ -369,7 +377,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Kon de schoolgegevens niet laden.";
-      setLoadError(friendlyLiveError(message, !hasMagister));
+      setLoadError(friendlyLiveError(message, !hasMagister, connection.magisterSessionSource === "extension"));
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -383,6 +391,28 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // Alleen opnieuw laden wanneer een koppeling verandert (niet bij elke profielpatch).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, state.connection.magisterToken, state.connection.zermeloToken, state.connection.zermeloSubdomain, refresh]);
+
+  // Komt de gebruiker terug van de echte Magister-pagina, dan probeert de app
+  // het meteen opnieuw. De extensie mag dan een verse sessie aanbieden.
+  const lastErrorRetry = useRef(0);
+  useEffect(() => {
+    if (!mounted || !loadError) return;
+    const retry = () => {
+      if (Date.now() - lastErrorRetry.current < 8_000) return;
+      lastErrorRetry.current = Date.now();
+      if (state.connection.magisterSessionSource === "extension") {
+        window.dispatchEvent(new Event("magisterpro:request-extension-session"));
+      }
+      void refresh();
+    };
+    const onVisible = () => { if (!document.hidden) retry(); };
+    window.addEventListener("focus", retry);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", retry);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [mounted, loadError, state.connection.magisterSessionSource, refresh]);
 
   const data = useMemo<AppData>(() => {
     // Handmatige correcties uit Cijferdetectie zijn leidend over de automatische

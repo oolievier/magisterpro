@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<title>MagisterPro store screenshots</title>
+<style>
+  * { box-sizing: border-box; }
+  html,body { margin:0; padding:0; background:#0a0a10; color:#e9eaf3; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; }
+  .slide { width:1280px; height:800px; position:relative; overflow:hidden; display:none; }
+  body[data-slide="1"] #s1, body[data-slide="2"] #s2, body[data-slide="3"] #s3,
+  body[data-slide="4"] #s4, body[data-slide="5"] #s5 { display:block; }
+  .amb { position:absolute; inset:0; background:radial-gradient(900px 500px at 85% -10%,rgba(99,102,241,.20),transparent 60%),radial-gradient(700px 500px at 10% 110%,rgba(168,85,247,.14),transparent 60%); }
+  .mono { font-family:"SFMono-Regular",Consolas,monospace; }
+  .muted { color:#8b8fa3; }
+  .accent { color:#a5b4fc; }
+  .pill { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; }
+
+  /* ---------- app shell ---------- */
+  .shell { position:absolute; inset:0; }
+  .side { position:absolute; left:0; top:0; bottom:0; width:236px; padding:20px 14px; background:rgba(255,255,255,.025); border-right:1px solid rgba(255,255,255,.07); }
+  .brand { display:flex; align-items:center; gap:10px; margin:2px 6px 24px; font-weight:800; font-size:16px; letter-spacing:-.02em; }
+  .brand svg { width:34px; height:34px; border-radius:10px; }
+  .nav { display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:11px; color:#9ca3b8; font-size:13px; font-weight:600; margin-bottom:5px; }
+  .nav.active { background:rgba(99,102,241,.14); color:#c7d2fe; box-shadow:inset 2px 0 0 #818cf8; }
+  .nav i { width:16px; height:16px; border-radius:5px; background:currentColor; opacity:.55; }
+  .side-foot { position:absolute; bottom:22px; left:14px; right:14px; border-radius:12px; padding:12px; background:rgba(99,102,241,.10); border:1px solid rgba(129,140,248,.18); font-size:11px; color:#a5b4fc; }
+  .top { position:absolute; left:236px; right:0; top:0; height:66px; display:flex; align-items:center; gap:14px; padding:0 30px; border-bottom:1px solid rgba(255,255,255,.07); background:rgba(10,10,16,.55); }
+  .search { flex:1; max-width:360px; border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.035); border-radius:10px; padding:9px 13px; color:#787d92; font-size:12px; display:flex; justify-content:space-between; }
+  .kbd { border:1px solid rgba(255,255,255,.12); border-radius:5px; padding:1px 5px; font-size:10px; }
+  .top-right { margin-left:auto; display:flex; align-items:center; gap:14px; color:#8b8fa3; font-size:12px; }
+  .dot { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#4f46e5,#a855f7); }
+  .content { position:absolute; left:236px; right:0; top:66px; bottom:0; padding:26px 34px; }
+  h1 { font-size:25px; letter-spacing:-.03em; margin:0 0 4px; }
+  .sub { font-size:12px; color:#8b8fa3; margin-bottom:22px; }
+  .panel { background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.022)); border:1px solid rgba(255,255,255,.09); border-radius:16px; }
+
+  /* ---------- slides 1 & 2: Magister page ---------- */
+  .mpage { position:absolute; inset:0; background:linear-gradient(180deg,#f7f8fc,#eef1f8); }
+  .mhead { height:64px; display:flex; align-items:center; gap:26px; padding:0 44px; background:#fff; border-bottom:1px solid #e2e6f0; color:#334155; font-size:13px; font-weight:600; }
+  .mlogo { color:#2563eb; font-weight:800; font-size:19px; letter-spacing:-.03em; }
+  .mlogo span { color:#60a5fa; }
+  .mlink { color:#64748b; }
+  .mbody { position:absolute; left:60px; top:110px; width:620px; }
+  .mcard { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:30px 34px; box-shadow:0 18px 50px rgba(30,41,59,.09); }
+  .mcard h2 { margin:0 0 6px; font-size:24px; color:#0f172a; letter-spacing:-.02em; }
+  .mfield { height:44px; border:1px solid #dbe2ee; border-radius:9px; margin-top:14px; display:flex; align-items:center; padding:0 13px; color:#94a3b8; font-size:13px; background:#fbfcfe; }
+  .mbtn { margin-top:22px; display:inline-flex; align-items:center; justify-content:center; width:100%; height:46px; border-radius:9px; background:linear-gradient(90deg,#2563eb,#4f46e5); color:white; font-weight:700; font-size:14px; }
+  .mghost { margin-top:28px; display:flex; gap:10px; color:#94a3b8; font-size:11px; }
+  .mghost b { color:#475569; }
+  .mfab { position:absolute; width:52px; height:52px; border-radius:15px; background:linear-gradient(135deg,#4f46e5,#a855f7); box-shadow:0 16px 38px rgba(79,70,229,.42),0 0 0 5px rgba(99,102,241,.12); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:900; font-size:22px; border:1px solid rgba(165,180,252,.6); }
+  .mfab::after { content:""; position:absolute; right:-3px; top:-3px; width:13px; height:13px; border-radius:50%; background:#34d399; border:3px solid #fff; }
+  .glass { position:absolute; width:410px; border-radius:20px; background:rgba(12,12,22,.94); border:1px solid rgba(255,255,255,.14); box-shadow:0 30px 80px rgba(15,23,42,.35); backdrop-filter:blur(18px); padding:20px; color:#fff; }
+  .glass h3 { margin:0; font-size:16px; letter-spacing:-.01em; }
+  .glass .ok { width:42px; height:42px; border-radius:50%; background:rgba(52,211,153,.16); color:#34d399; display:flex; align-items:center; justify-content:center; font-size:22px; border:1px solid rgba(52,211,153,.35); }
+  .grow { display:flex; gap:14px; align-items:center; margin:16px 0; }
+  .glinks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .glink { border:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.045); border-radius:10px; padding:10px 12px; font-size:12px; color:#e2e8f0; }
+  .caption { position:absolute; left:0; right:0; bottom:26px; text-align:center; font-size:12px; font-weight:600; letter-spacing:.01em; }
+  .lightcap { color:#475569; }
+  .darkcap { color:#8b8fa3; }
+
+  /* ---------- schedule ---------- */
+  .weeks { display:flex; gap:10px; margin-bottom:12px; }
+  .wk { width:34px; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.10); display:flex; align-items:center; justify-content:center; color:#a5b4fc; }
+  .gridwrap { height:584px; position:relative; }
+  .grid { position:absolute; inset:0 0 0 56px; display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .dayhead { height:34px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#8b8fa3; text-transform:uppercase; letter-spacing:.08em; border-bottom:1px solid rgba(255,255,255,.07); }
+  .day { position:relative; border-left:1px solid rgba(255,255,255,.05); }
+  .times { position:absolute; left:0; top:44px; width:48px; color:#6b7280; font-size:10px; }
+  .times span { display:block; height:88px; }
+  .lesson { position:absolute; left:6px; right:6px; border-radius:11px; padding:10px 12px; overflow:hidden; border:1px solid rgba(255,255,255,.10); }
+  .lesson b { display:block; font-size:12px; margin-bottom:3px; }
+  .lesson small { font-size:10px; opacity:.75; }
+  .indigo { background:linear-gradient(135deg,rgba(79,70,229,.45),rgba(99,102,241,.24)); border-color:rgba(129,140,248,.4); }
+  .violet { background:linear-gradient(135deg,rgba(168,85,247,.38),rgba(139,92,246,.2)); border-color:rgba(192,132,252,.35); }
+  .cyan { background:linear-gradient(135deg,rgba(14,165,233,.32),rgba(6,182,212,.18)); border-color:rgba(103,232,249,.3); }
+  .emerald { background:linear-gradient(135deg,rgba(16,185,129,.32),rgba(5,150,105,.18)); border-color:rgba(110,231,183,.3); }
+  .amber { background:rgba(245,158,11,.13); border:1px dashed rgba(251,191,36,.35); color:#fcd34d; }
+  .gray { background:rgba(255,255,255,.035); border:1px dashed rgba(255,255,255,.12); color:#8b8fa3; }
+
+  /* ---------- grades ---------- */
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+  .kpi { padding:17px 20px; }
+  .kpi span { display:block; font-size:11px; color:#8b8fa3; text-transform:uppercase; letter-spacing:.08em; font-weight:700; }
+  .kpi strong { display:block; font-size:30px; letter-spacing:-.04em; margin-top:6px; }
+  .chart { height:250px; padding:18px 22px 10px; margin-bottom:16px; }
+  .rows { padding:8px 18px 14px; }
+  .row { display:grid; grid-template-columns:12px 1fr 80px 54px 84px; align-items:center; gap:14px; height:44px; border-bottom:1px solid rgba(255,255,255,.055); font-size:12px; }
+  .row:last-child { border:0; }
+  .cdot { width:9px; height:9px; border-radius:50%; }
+  .bar { height:6px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#6366f1,#a855f7); }
+
+  /* ---------- command center ---------- */
+  .cards { display:grid; grid-template-columns:1.15fr .85fr; gap:16px; }
+  .card { padding:20px 22px; }
+  .card h2 { margin:0 0 14px; font-size:14px; letter-spacing:-.01em; }
+  .big { font-size:21px; font-weight:800; letter-spacing:-.02em; }
+  .task { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.055); font-size:12px; }
+  .check { width:16px; height:16px; border-radius:5px; border:1px solid rgba(129,140,248,.5); }
+  .check.on { background:#6366f1; }
+  .chip2 { display:inline-block; padding:6px 10px; border-radius:8px; font-size:11px; font-weight:700; border:1px solid rgba(129,140,248,.3); background:rgba(99,102,241,.12); color:#c7d2fe; margin:0 6px 6px 0; }
+  .ring { width:96px; height:96px; border-radius:50%; background:conic-gradient(#818cf8 0 68%,rgba(255,255,255,.08) 68% 100%); display:flex; align-items:center; justify-content:center; }
+  .ring i { width:76px; height:76px; border-radius:50%; background:#11111d; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:20px; }
+</style>
+</head>
+<body data-slide="1">
+
+<!-- 1 · sessie-overdracht -->
+<section class="slide" id="s1">
+  <div class="mpage"></div>
+  <div class="mhead"><div class="mlogo">Magister<span>.</span></div><div class="mlink">Rooster</div><div class="mlink">Cijfers</div><div class="mlink">ELO</div><div class="mlink" style="margin-left:auto">Schoolportaal</div></div>
+  <div class="mbody">
+    <div class="mcard">
+      <h2>Welkom bij Magister</h2>
+      <p class="muted" style="color:#64748b;font-size:13px;margin:0">Log in met je schoolaccount om verder te gaan.</p>
+      <div class="mfield">schoolaccount@school.nl</div>
+      <div class="mfield">••••••••••••</div>
+      <div class="mbtn">Inloggen</div>
+      <div class="mghost"><b>Let op:</b> je wachtwoord blijft op deze Magister-pagina.</div>
+    </div>
+  </div>
+
+  <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 1280 800">
+    <defs><linearGradient id="flow" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs>
+    <path d="M 1170 690 C 1120 560, 1000 470, 860 430" fill="none" stroke="url(#flow)" stroke-width="3" stroke-dasharray="9 9" opacity=".85"/>
+    <path d="M860 430 l 16 -9 v 18 z" fill="#818cf8"/>
+  </svg>
+
+  <div class="mfab" style="right:34px;bottom:34px">M</div>
+  <div class="glass" style="right:66px;top:196px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h3>MagisterPro</h3>
+      <span class="ok">✓</span>
+    </div>
+    <div class="grow">
+      <span class="pill" style="background:rgba(52,211,153,.14);color:#6ee7b7;border:1px solid rgba(52,211,153,.3)">● Sessie gekoppeld</span>
+    </div>
+    <div style="font-size:12px;color:#a5b4fc;line-height:1.5;margin:-6px 0 16px">Gekoppeld via je schoolportaal.<br>Alleen een tijdelijke token — geen wachtwoord.</div>
+    <div class="glinks"><div class="glink">↗ Startscherm</div><div class="glink">▦ Rooster</div><div class="glink">◈ Cijfers</div><div class="glink">☰ Planner</div></div>
+    <div style="margin-top:14px;font-size:10px;color:rgba(255,255,255,.45)">MagisterPro ontvangt alleen tijdelijke tokens.</div>
+  </div>
+  <div class="caption lightcap">Log in op Magister. Je sessie wordt automatisch overgenomen — zonder wachtwoord in de app.</div>
+</section>
+
+<!-- 2 · sleepbare M -->
+<section class="slide" id="s2">
+  <div class="mpage"></div>
+  <div class="mhead"><div class="mlogo">Magister<span>.</span></div><div class="mlink">Rooster</div><div class="mlink">Cijfers</div><div class="mlink">ELO</div><div class="mlink" style="margin-left:auto">Schoolportaal</div></div>
+  <div class="mbody" style="left:60px;top:104px;width:750px">
+    <div class="mcard" style="padding:24px 30px">
+      <h2 style="font-size:20px">Dit weekrooster</h2>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px">
+        <div style="height:58px;border-radius:10px;background:#eef2ff;border:1px solid #e0e7ff"></div>
+        <div style="height:58px;border-radius:10px;background:#f5f3ff;border:1px solid #ede9fe"></div>
+        <div style="height:58px;border-radius:10px;background:#ecfeff;border:1px solid #cffafe"></div>
+        <div style="height:58px;border-radius:10px;background:#ecfdf5;border:1px solid #d1fae5"></div>
+      </div>
+      <div style="margin-top:12px;height:9px;border-radius:9px;background:#e8edf6;width:88%"></div>
+      <div style="margin-top:9px;height:9px;border-radius:9px;background:#eef1f7;width:72%"></div>
+      <div style="margin-top:9px;height:9px;border-radius:9px;background:#f1f4f9;width:94%"></div>
+    </div>
+  </div>
+
+  <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 1280 800">
+    <path d="M 1050 700 C 900 640, 600 520, 268 218" fill="none" stroke="#818cf8" stroke-width="3" stroke-dasharray="7 9" opacity=".8"/>
+    <path d="M268 218 l 18 -4 l -9 16 z" fill="#818cf8"/>
+  </svg>
+
+  <div class="mfab" style="right:34px;bottom:34px;opacity:.22;border-style:dashed;box-shadow:none">M</div>
+  <div class="mfab" style="left:122px;top:132px">M</div>
+  <div class="glass" style="left:190px;top:110px;width:365px">
+    <h3>MagisterPro</h3>
+    <div style="font-size:11px;color:#6ee7b7;margin-top:5px">● Sessie gekoppeld</div>
+    <div class="glinks" style="margin-top:14px"><div class="glink">Startscherm</div><div class="glink">Rooster</div><div class="glink">Cijfers</div><div class="glink">Planner</div></div>
+    <div class="glink" style="margin-top:8px;text-align:center;color:#a5b4fc">Knop terugzetten</div>
+    <div style="margin-top:12px;font-size:10px;color:rgba(255,255,255,.45)">Sleep de M waar je wilt. De positie wordt bewaard.</div>
+  </div>
+  <div class="caption lightcap">Sleep de M-knop naar een andere plek — het paneel draait automatisch mee.</div>
+</section>
+
+<!-- 3 · rooster -->
+<section class="slide" id="s3">
+  <div class="amb"></div>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><svg viewBox="0 0 512 512"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lg)"/><path d="M128 376V136h44l84 132 84-132h44v240h-50V222l-78 116-78-116v154z" fill="#fff"/></svg>MagisterPro</div>
+      <div class="nav"><i></i>Vandaag</div><div class="nav"><i></i>Cijfers</div><div class="nav active"><i></i>Rooster</div><div class="nav"><i></i>PTA &amp; Examen</div><div class="nav"><i></i>Planner</div><div class="nav"><i></i>ELO</div><div class="nav"><i></i>Berichten</div>
+      <div class="side-foot">● Live data via Magister &amp; Zermelo</div>
+    </aside>
+    <div class="top"><div class="search"><span>Zoek of voer een actie uit…</span><span class="kbd">⌘ K</span></div><div class="top-right"><span class="mono">10:42</span><span>◔</span><span>◑</span><div class="dot"></div></div></div>
+    <main class="content">
+      <h1>Super-Rooster</h1>
+      <div class="sub">Week 48 · 24 – 28 november <span class="accent">· Vandaag</span></div>
+      <div class="weeks"><div class="wk">‹</div><div class="wk" style="background:rgba(99,102,241,.16);border-color:rgba(129,140,248,.45)">▦</div><div class="wk">›</div></div>
+      <div class="gridwrap">
+        <div class="times"><span>08:00</span><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span><span>13:00</span><span>14:00</span></div>
+        <div class="grid">
+          <div class="day"><div class="dayhead">Maandag</div>
+            <div class="lesson indigo" style="top:44px;height:82px"><b>Wiskunde</b><small>08:15 – 09:45 · mevrouw Dekker</small></div>
+            <div class="lesson gray" style="top:132px;height:44px"><b>Pauze</b><small>15 min</small></div>
+            <div class="lesson violet" style="top:182px;height:82px"><b>Nederlands</b><small>10:15 – 11:45 · meneer Jansen</small></div>
+            <div class="lesson cyan" style="top:356px;height:82px"><b>Engels</b><small>13:00 – 14:30 · mevrouw Smith</small></div>
+          </div>
+          <div class="day"><div class="dayhead">Dinsdag</div>
+            <div class="lesson emerald" style="top:44px;height:82px"><b>Biologie</b><small>08:15 – 09:45 · mevrouw Visser</small></div>
+            <div class="lesson amber" style="top:132px;height:96px"><b>Tussenuur</b><small>50 min · zelf studeren</small></div>
+            <div class="lesson indigo" style="top:234px;height:82px"><b>Wiskunde</b><small>11:00 – 12:30 · mevrouw Dekker</small></div>
+            <div class="lesson violet" style="top:356px;height:82px"><b>Nederlands</b><small>13:00 – 14:30 · meneer Jansen</small></div>
+          </div>
+          <div class="day"><div class="dayhead">Woensdag</div>
+            <div class="lesson cyan" style="top:44px;height:82px"><b>Engels</b><small>08:15 – 09:45 · mevrouw Smith</small></div>
+            <div class="lesson gray" style="top:132px;height:44px"><b>Pauze</b><small>15 min</small></div>
+            <div class="lesson emerald" style="top:182px;height:82px"><b>Biologie</b><small>10:15 – 11:45 · mevrouw Visser</small></div>
+            <div class="lesson violet" style="top:356px;height:82px"><b>Nederlands</b><small>13:00 – 14:30 · meneer Jansen</small></div>
+          </div>
+          <div class="day"><div class="dayhead">Donderdag</div>
+            <div class="lesson violet" style="top:44px;height:82px"><b>Nederlands</b><small>08:15 – 09:45 · meneer Jansen</small></div>
+            <div class="lesson indigo" style="top:132px;height:82px"><b>Wiskunde</b><small>10:00 – 11:30 · mevrouw Dekker</small></div>
+            <div class="lesson gray" style="top:220px;height:44px"><b>Tussenuur</b><small>45 min</small></div>
+            <div class="lesson emerald" style="top:270px;height:82px"><b>Biologie</b><small>11:45 – 13:15 · mevrouw Visser</small></div>
+          </div>
+          <div class="day"><div class="dayhead">Vrijdag</div>
+            <div class="lesson indigo" style="top:44px;height:82px"><b>Wiskunde</b><small>08:15 – 09:45 · mevrouw Dekker</small></div>
+            <div class="lesson cyan" style="top:132px;height:82px"><b>Engels</b><small>10:00 – 11:30 · mevrouw Smith</small></div>
+            <div class="lesson emerald" style="top:270px;height:82px"><b>Biologie</b><small>11:45 – 13:15 · mevrouw Visser</small></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="caption darkcap">Echte roosterdata · dag- en weeknavigatie · pauzes en tussenuren automatisch herkend.</div>
+</section>
+
+<!-- 4 · cijfers -->
+<section class="slide" id="s4">
+  <div class="amb"></div>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><svg viewBox="0 0 512 512"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lg2)"/><path d="M128 376V136h44l84 132 84-132h44v240h-50V222l-78 116-78-116v154z" fill="#fff"/></svg>MagisterPro</div>
+      <div class="nav"><i></i>Vandaag</div><div class="nav active"><i></i>Cijfers</div><div class="nav"><i></i>Rooster</div><div class="nav"><i></i>PTA &amp; Examen</div><div class="nav"><i></i>Planner</div><div class="nav"><i></i>ELO</div><div class="nav"><i></i>Berichten</div>
+      <div class="side-foot">● Echte cijfers, geen demo</div>
+    </aside>
+    <div class="top"><div class="search"><span>Zoek of voer een actie uit…</span><span class="kbd">⌘ K</span></div><div class="top-right"><span class="mono">10:42</span><span>◔</span><span>◑</span><div class="dot"></div></div></div>
+    <main class="content">
+      <h1>Cijferstudio Pro</h1>
+      <div class="sub">Alle vakken · gewogen gemiddelde · SE’s apart geteld</div>
+      <div class="kpis">
+        <div class="panel kpi"><span>Gemiddelde</span><strong style="color:#a5b4fc">7,4</strong><small class="muted">gewogen · 31 aanmeldingen</small></div>
+        <div class="panel kpi"><span>Slaagstatus</span><strong style="color:#6ee7b7;font-size:23px">Op koers</strong><small class="muted">alle vakken &gt; 5,5</small></div>
+        <div class="panel kpi"><span>Schriftelijke examens</span><strong>3</strong><small class="muted">duidelijk gescheiden</small></div>
+      </div>
+      <div class="panel chart">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:12px">Ontwikkeling</b><span class="pill" style="background:rgba(99,102,241,.14);color:#a5b4fc">● Toetsen</span></div>
+        <svg viewBox="0 0 900 170" style="width:100%;height:170px">
+          <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#818cf8" stop-opacity=".45"/><stop offset="1" stop-color="#818cf8" stop-opacity="0"/></linearGradient></defs>
+          <g stroke="rgba(255,255,255,.07)"><line x1="0" y1="42" x2="900" y2="42"/><line x1="0" y1="85" x2="900" y2="85"/><line x1="0" y1="128" x2="900" y2="128"/></g>
+          <path d="M0 118 C120 108,180 70,300 82 S480 40,600 55 S760 22,900 34 L900 170 L0 170 Z" fill="url(#area)"/>
+          <path d="M0 118 C120 108,180 70,300 82 S480 40,600 55 S760 22,900 34" fill="none" stroke="#a5b4fc" stroke-width="3"/>
+          <g fill="#c7d2fe"><circle cx="300" cy="82" r="5"/><circle cx="600" cy="55" r="5"/><circle cx="900" cy="34" r="5"/></g>
+        </svg>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#6b7280;margin-top:2px"><span>sep</span><span>okt</span><span>nov</span></div>
+      </div>
+      <div class="panel rows">
+        <div class="row"><span class="cdot" style="background:#818cf8"></span><span>Wiskunde</span><span class="bar"><i style="width:82%"></i></span><b>8,2</b><span class="pill" style="background:rgba(99,102,241,.12);color:#a5b4fc">SE · 7,8</span></div>
+        <div class="row"><span class="cdot" style="background:#c084fc"></span><span>Nederlands</span><span class="bar"><i style="width:74%"></i></span><b>7,4</b><span class="pill" style="background:rgba(168,85,247,.12);color:#d8b4fe">SE · 7,1</span></div>
+        <div class="row"><span class="cdot" style="background:#22d3ee"></span><span>Engels</span><span class="bar"><i style="width:79%"></i></span><b>7,9</b><span class="pill" style="background:rgba(34,211,238,.12);color:#a5f3fc">SE · 8,0</span></div>
+        <div class="row"><span class="cdot" style="background:#34d399"></span><span>Biologie</span><span class="bar"><i style="width:68%"></i></span><b>6,8</b><span class="muted">geen SE</span></div>
+      </div>
+    </main>
+  </div>
+  <div class="caption darkcap">Samenvattingskolommen tellen niet mee · elke aanmelding en pagina wordt geladen.</div>
+</section>
+
+<!-- 5 · command center -->
+<section class="slide" id="s5">
+  <div class="amb"></div>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><svg viewBox="0 0 512 512"><defs><linearGradient id="lg3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lg3)"/><path d="M128 376V136h44l84 132 84-132h44v240h-50V222l-78 116-78-116v154z" fill="#fff"/></svg>MagisterPro</div>
+      <div class="nav active"><i></i>Vandaag</div><div class="nav"><i></i>Cijfers</div><div class="nav"><i></i>Rooster</div><div class="nav"><i></i>PTA &amp; Examen</div><div class="nav"><i></i>Planner</div><div class="nav"><i></i>ELO</div><div class="nav"><i></i>Berichten</div>
+      <div class="side-foot">● Jouw startscherm, altijd direct bereikbaar</div>
+    </aside>
+    <div class="top"><div class="search"><span>Zoek of voer een actie uit…</span><span class="kbd">⌘ K</span></div><div class="top-right"><span class="mono">10:42</span><span>◔</span><span>◑</span><div class="dot"></div></div></div>
+    <main class="content">
+      <h1>Command Center</h1>
+      <div class="sub">Goedemorgen — hier is je overzicht voor vandaag.</div>
+      <div class="cards">
+        <div class="panel card" style="grid-row:span 2">
+          <h2>Volgende les</h2>
+          <div class="big">Wiskunde <span class="accent" style="font-size:13px">· 08:15</span></div>
+          <div class="muted" style="font-size:12px;margin-top:5px">mevrouw Dekker · lokaal 204</div>
+          <div style="height:1px;background:rgba(255,255,255,.07);margin:20px 0"></div>
+          <h2>Vandaag af te handelen</h2>
+          <div class="task"><span class="check on">✓</span><span>Huiswerk wiskunde opgave 12</span><span style="margin-left:auto" class="muted">08:00</span></div>
+          <div class="task"><span class="check"></span><span>Leren voor toets Engels</span><span style="margin-left:auto" class="muted">14:00</span></div>
+          <div class="task"><span class="check"></span><span>ELO-studiewijzer Biologie</span><span style="margin-left:auto" class="muted">16:30</span></div>
+          <div class="task"><span class="check"></span><span>Keuzevak inschrijving bevestigen</span><span style="margin-left:auto" class="muted">17:00</span></div>
+          <div style="margin-top:18px;display:flex;gap:8px"><span class="chip2">+ Taak toevoegen</span><span class="chip2">Alles afvinken</span></div>
+        </div>
+        <div class="panel card">
+          <h2>Focus-sessie</h2>
+          <div style="display:flex;align-items:center;gap:18px"><div class="ring"><i>24:00</i></div><div><div class="big">Diep werk</div><div class="muted" style="font-size:11px;margin-top:4px">Nog 24 minuten · stilletjes aan het werk</div><span class="chip2" style="margin-top:10px">Pauze starten</span></div></div>
+        </div>
+        <div class="panel card">
+          <h2>Aanstaande toetsen</h2>
+          <div class="task"><span class="pill" style="background:rgba(99,102,241,.16);color:#a5b4fc">27 nov</span><span>Wiskunde · hoofdstuk 4</span></div>
+          <div class="task"><span class="pill" style="background:rgba(168,85,247,.16);color:#d8b4fe">02 dec</span><span>Engels · reading test</span></div>
+          <div class="task"><span class="pill" style="background:rgba(52,211,153,.14);color:#6ee7b7">05 dec</span><span>Biologie · SE</span></div>
+        </div>
+        <div class="panel card">
+          <h2>Startscherm bij openen</h2>
+          <div class="muted" style="font-size:11px;margin-bottom:10px">Kies wat je direct ziet als je de app opent.</div>
+          <span class="chip2" style="background:rgba(99,102,241,.28);border-color:#818cf8">✓ Command Center</span><span class="chip2">Rooster</span><span class="chip2">Cijfers</span><span class="chip2">Planner</span>
+          <div style="font-size:11px;color:#6ee7b7;margin-top:8px">● Opgeslagen voor deze telefoon</div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="caption darkcap">Echte data · command palette · instelbaar startscherm · alles in één student OS.</div>
+</section>
+
+<script>
+  var n = new URLSearchParams(location.search).get("slide") || "1";
+  document.body.dataset.slide = n;
+</script>
+</body>
+</html>

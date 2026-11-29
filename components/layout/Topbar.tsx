@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { Search, Bell, Clock3, Timer, Command, ArrowUpRight, AlertTriangle, CalendarClock, BookOpen, ChevronRight, ExternalLink } from "lucide-react";
 import { useApp } from "@/app/providers";
+import { CancellationBurst } from "@/components/ui/CancellationBurst";
 import { ThemeControls } from "./ThemeControls";
 import { NAV } from "./Sidebar";
 import { daysUntil, hoursUntil } from "@/lib/format";
@@ -93,7 +94,10 @@ export function Topbar({ onSearch }: { onSearch: () => void }) {
                 ))}
                 {cancellations.map((a) => (
                   <Link key={`uitval-${a.id}`} href="/schedule" onClick={() => setAlertsOpen(false)} className="flex items-start gap-2.5 rounded-xl p-2.5 transition hover:bg-rose-500/5">
-                    <span className="rounded-lg bg-rose-500/15 p-1.5 text-rose-400"><AlertTriangle size={14} /></span>
+                    <span className="relative rounded-lg bg-rose-500/15 p-1.5 text-rose-400">
+                      <CancellationBurst seed={a.id} size="sm" style={{ left: 14, top: 14 }} />
+                      <AlertTriangle size={14} />
+                    </span>
                     <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800 dark:text-white/90">Les uitgevallen</span><span className="block text-[11px] text-slate-400">{a.title} · {a.location}</span></span>
                   </Link>
                 ))}

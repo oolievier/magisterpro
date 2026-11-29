@@ -11,6 +11,7 @@ import {
 import { useApp } from "@/app/providers";
 import { KwtModal } from "@/components/zermelo/KwtModal";
 import { Pill } from "@/components/ui/Primitives";
+import { CancellationBurst } from "@/components/ui/CancellationBurst";
 import { SubjectBadge } from "@/components/ui/SubjectBadge";
 import { Modal } from "@/components/ui/Modal";
 import { findFreeGaps, suggestForGap, downloadICS, timeLabel, minutesLeft, progressInLesson } from "@/lib/calculations/planner";
@@ -165,10 +166,15 @@ function ScheduleView() {
           .sort((a, b) => a.start.localeCompare(b.start));
         if (!cancelled.length) return null;
         return (
-          <motion.section initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-2xl border-2 border-rose-500 bg-gradient-to-r from-rose-600/25 via-rose-500/15 to-rose-600/10 p-5 shadow-[0_0_40px_-12px_rgba(244,63,94,0.6)]">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-500 text-white"><AlertTriangle size={24} /></span>
+          <motion.section
+            key={`uitval-${cancelled.map((a) => a.id).join("|")}`}
+            initial={{ opacity: 0, y: -6, scale: 0.96, rotate: 0 }}
+            animate={{ opacity: 1, y: 0, scale: [0.96, 1.04, 1, 1.02, 1], rotate: [0, -0.4, 0, 0.25, 0] }}
+            transition={{ duration: 0.95, times: [0, 0.18, 0.36, 0.62, 1], ease: "easeOut" }}
+            className="relative rounded-2xl border-2 border-rose-500 bg-gradient-to-r from-rose-600/25 via-rose-500/15 to-rose-600/10 p-5 shadow-[0_0_40px_-12px_rgba(244,63,94,0.6)]">
+            <CancellationBurst seed={cancelled[0].id} style={{ left: 44, top: "50%" }} />
+            <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center">
+              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-500 text-white"><AlertTriangle size={24} /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-300">Lesuitval · {cancelled.length} {cancelled.length === 1 ? "les" : "lessen"}</p>
                 <h2 className="mt-0.5 text-lg font-black text-rose-100">{cancelled[0].title} valt uit</h2>

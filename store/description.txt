@@ -1,0 +1,17 @@
+MagisterPro — Magister brug & skin
+
+Deze extensie verbindt de officiële Magister-pagina met de MagisterPro-webapp (Student Operating System). Je logt gewoon in op Magister; de extensie leest alleen de tijdelijke inlogtoken die Magister zelf in de browser opslaat en geeft die door aan MagisterPro. Er wordt geen wachtwoord ingevuld, opgeslagen of verstuurd.
+
+Wat je krijgt
+• Echte data: rooster, vakken, cijfers, PTA, ELO en berichten komen rechtstreeks uit Magister/Zermelo — geen demo.
+• Sessie-overdracht: na inloggen op accounts.magister.net of je schoolportaal is MagisterPro automatisch gekoppeld. Vervalt je sessie? Ververs de Magister-pagina en de app pikt de nieuwe token op.
+• Sleepbare M-knop: versleep de M naar een andere plek op de pagina. De positie wordt bewaard en het paneel draait automatisch mee. Met 'Knop terugzetten' staat hij weer rechtsonder.
+• Snelkoppelingen: vanuit het paneel open je direct je startscherm, rooster, cijfers, planner of instellingen.
+• 'Wissel naar Magister' in de app focus je bestaande Magister-tab of opent hem als die er nog niet is.
+• Optionele donkere skin voor de Magister-pagina, aan/uit te zetten in het paneel.
+
+Privacy
+De extensie leest uitsluitend oidc.user-sleutels die de Magister-site zelf schrijft. Tokens blijven lokaal in chrome.storage.local en worden alleen aan open MagisterPro-tabbladen doorgegeven. Geen wachtwoorden, geen schoolgegevens naar derden, geen analyse-scripts. Je kunt de opgeslagen sessie altijd wissen via 'Sessie wissen' in de extensie-popup.
+
+Privacyverklaring: https://magisterpro.vercel.app/privacy
+Website: https://magisterpro.vercel.app

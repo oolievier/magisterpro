@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<title>MagisterPro promo tile</title>
+<style>
+  * { box-sizing: border-box; }
+  html,body { margin:0; padding:0; width:440px; height:280px; overflow:hidden; background:#0a0a10; color:#fff; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; }
+  .tile { position:relative; width:440px; height:280px; overflow:hidden; background:#0a0a10; }
+  .glow { position:absolute; inset:0; background:radial-gradient(360px 240px at 92% -8%,rgba(168,85,247,.38),transparent 62%),radial-gradient(320px 260px at -6% 110%,rgba(79,70,229,.36),transparent 60%); }
+  .grid { position:absolute; inset:0; opacity:.22; background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px); background-size:28px 28px; mask-image:linear-gradient(90deg,#000,transparent 92%); }
+  .left { position:absolute; left:28px; top:34px; width:205px; }
+  .logo { width:58px; height:58px; border-radius:16px; box-shadow:0 14px 32px rgba(79,70,229,.5); }
+  h1 { font-size:26px; line-height:1.05; letter-spacing:-.04em; margin:16px 0 5px; }
+  .sub { font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#a5b4fc; }
+  .tag { margin-top:22px; font-size:10.5px; line-height:1.5; color:#9ca3b8; }
+  .tag b { color:#e5e7eb; font-weight:700; }
+  .card { position:absolute; right:22px; top:42px; width:190px; padding:15px 16px; border-radius:16px; background:linear-gradient(155deg,rgba(255,255,255,.09),rgba(255,255,255,.025)); border:1px solid rgba(255,255,255,.14); box-shadow:0 22px 50px rgba(0,0,0,.45); }
+  .card h2 { margin:0; font-size:11px; letter-spacing:-.01em; }
+  .ok { margin-top:9px; display:flex; align-items:center; gap:7px; font-size:9.5px; color:#6ee7b7; font-weight:700; }
+  .ok i { width:7px; height:7px; border-radius:50%; background:#34d399; box-shadow:0 0 0 4px rgba(52,211,153,.14); }
+  .lesson { margin-top:11px; height:30px; border-radius:8px; background:linear-gradient(135deg,rgba(99,102,241,.5),rgba(168,85,247,.28)); border:1px solid rgba(165,180,252,.35); display:flex; align-items:center; padding:0 9px; font-size:9.5px; }
+  .lesson span { margin-left:auto; color:#c7d2fe; font-weight:700; }
+  .grade { margin-top:7px; display:flex; align-items:center; justify-content:space-between; font-size:9.5px; color:#9ca3b8; }
+  .grade b { color:#fff; font-size:14px; letter-spacing:-.02em; }
+  .foot { position:absolute; left:28px; right:28px; bottom:20px; display:flex; align-items:center; gap:8px; font-size:9px; color:#8b8fa3; border-top:1px solid rgba(255,255,255,.08); padding-top:12px; }
+  .chip { border:1px solid rgba(129,140,248,.3); background:rgba(99,102,241,.14); color:#c7d2fe; border-radius:6px; padding:3px 7px; font-weight:700; font-size:8.5px; }
+</style>
+</head>
+<body>
+<div class="tile">
+  <div class="glow"></div>
+  <div class="grid"></div>
+  <div class="left">
+    <svg class="logo" viewBox="0 0 512 512">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+      <rect width="512" height="512" rx="112" fill="url(#g)"/>
+      <path d="M128 376V136h44l84 132 84-132h44v240h-50V222l-78 116-78-116v154z" fill="#fff"/>
+      <circle cx="392" cy="136" r="26" fill="#34d399" stroke="#fff" stroke-width="8"/>
+    </svg>
+    <h1>MagisterPro</h1>
+    <div class="sub">Student Operating System</div>
+    <div class="tag"><b>Echte Magister-data.</b><br>Geen wachtwoord in de app.</div>
+  </div>
+  <div class="card">
+    <h2>MagisterPro</h2>
+    <div class="ok"><i></i> Sessie gekoppeld</div>
+    <div class="lesson">Wiskunde <span>08:15</span></div>
+    <div class="grade">Gemiddelde <b>7,4</b></div>
+  </div>
+  <div class="foot"><span class="chip">Rooster</span><span class="chip">Cijfers</span><span class="chip">Sleepbare M</span></div>
+</div>
+</body>
+</html>

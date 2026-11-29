@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<title>MagisterPro marquee tile</title>
+<style>
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; width:1400px; height:560px; overflow:hidden; background:#0a0a10; color:#fff; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; }
+  .tile { position:relative; width:1400px; height:560px; overflow:hidden; background:#0a0a10; }
+  .glow { position:absolute; inset:0; background:radial-gradient(760px 480px at 88% -20%,rgba(168,85,247,.36),transparent 62%),radial-gradient(680px 520px at -8% 118%,rgba(79,70,229,.34),transparent 60%),radial-gradient(500px 300px at 55% 50%,rgba(99,102,241,.10),transparent 70%); }
+  .grid { position:absolute; inset:0; opacity:.20; background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px); background-size:34px 34px; mask-image:linear-gradient(90deg,#000 20%,transparent 95%); }
+  .left { position:absolute; left:72px; top:88px; width:520px; }
+  .logo { width:92px; height:92px; border-radius:24px; box-shadow:0 20px 48px rgba(79,70,229,.5),0 0 0 1px rgba(255,255,255,.12); }
+  h1 { font-size:54px; line-height:1.02; letter-spacing:-.055em; margin:26px 0 8px; }
+  .sub { font-size:14px; font-weight:800; letter-spacing:.20em; text-transform:uppercase; color:#a5b4fc; }
+  .tag { margin-top:26px; font-size:17px; line-height:1.55; color:#aeb4c7; max-width:460px; }
+  .tag b { color:#f3f4f6; font-weight:700; }
+  .foot { position:absolute; left:72px; bottom:36px; display:flex; gap:9px; flex-wrap:wrap; width:570px; }
+  .chip { border:1px solid rgba(129,140,248,.3); background:rgba(99,102,241,.13); color:#c7d2fe; border-radius:8px; padding:6px 11px; font-weight:700; font-size:11px; }
+
+  .show { position:absolute; right:62px; top:62px; width:690px; height:430px; }
+  .card { position:absolute; border-radius:22px; background:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,255,255,.025)); border:1px solid rgba(255,255,255,.15); box-shadow:0 30px 70px rgba(0,0,0,.5); padding:22px; }
+  .card h2 { margin:0; font-size:15px; letter-spacing:-.01em; }
+  .card .small { font-size:11px; color:#9ca3b8; margin-top:4px; }
+
+  .session { left:0; top:28px; width:290px; height:196px; transform:rotate(-2.5deg); }
+  .ok { display:flex; align-items:center; gap:9px; margin-top:20px; font-size:12px; font-weight:700; color:#6ee7b7; }
+  .ok i { width:9px; height:9px; border-radius:50%; background:#34d399; box-shadow:0 0 0 5px rgba(52,211,153,.13); }
+  .token { margin-top:16px; border:1px solid rgba(129,140,248,.3); background:rgba(99,102,241,.14); border-radius:10px; padding:10px 12px; font-size:10.5px; color:#c7d2fe; }
+  .btnrow { display:flex; gap:8px; margin-top:14px; }
+  .btnrow span { font-size:10px; border-radius:7px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); padding:6px 9px; color:#e5e7eb; }
+
+  .roster { left:250px; top:0; width:330px; height:330px; transform:rotate(1.5deg); z-index:2; }
+  .days { display:flex; gap:7px; margin-top:16px; }
+  .day { flex:1; height:34px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); display:flex; align-items:center; justify-content:center; font-size:9px; color:#a5b4fc; font-weight:700; }
+  .day.on { background:rgba(99,102,241,.22); border-color:rgba(129,140,248,.5); color:#fff; }
+  .slot { height:40px; border-radius:10px; margin-top:8px; display:flex; align-items:center; padding:0 12px; font-size:11px; border:1px solid rgba(255,255,255,.10); }
+  .slot b { margin-left:auto; color:#c7d2fe; font-size:10px; }
+  .i { background:linear-gradient(135deg,rgba(79,70,229,.48),rgba(99,102,241,.26)); }
+  .v { background:linear-gradient(135deg,rgba(168,85,247,.4),rgba(139,92,246,.22)); }
+  .c { background:linear-gradient(135deg,rgba(14,165,233,.34),rgba(6,182,212,.18)); }
+  .pause { background:rgba(255,255,255,.04); border-style:dashed !important; color:#8b8fa3; }
+
+  .grades { left:388px; top:222px; width:302px; height:196px; transform:rotate(-1.5deg); z-index:3; }
+  .avg { font-size:38px; font-weight:800; letter-spacing:-.04em; margin-top:10px; }
+  .avg small { font-size:11px; color:#8b8fa3; font-weight:600; letter-spacing:0; }
+  .spark { margin-top:8px; height:52px; width:100%; }
+  .legend { display:flex; justify-content:space-between; font-size:10px; color:#8b8fa3; margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="tile">
+  <div class="glow"></div>
+  <div class="grid"></div>
+
+  <div class="left">
+    <svg class="logo" viewBox="0 0 512 512">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f46e5"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+      <rect width="512" height="512" rx="112" fill="url(#g)"/>
+      <path d="M128 376V136h44l84 132 84-132h44v240h-50V222l-78 116-78-116v154z" fill="#fff"/>
+      <circle cx="392" cy="136" r="26" fill="#34d399" stroke="#fff" stroke-width="8"/>
+    </svg>
+    <h1>MagisterPro</h1>
+    <div class="sub">Student Operating System</div>
+    <div class="tag"><b>Echte Magister-data, geen demo.</b><br>Rooster, cijfers, PTA en planner in één app. Log in op Magister — de sessie wordt automatisch overgenomen, zonder wachtwoord in de app.</div>
+  </div>
+
+  <div class="foot">
+    <span class="chip">● Sessie-overdracht</span><span class="chip">▦ Super-Rooster</span><span class="chip">◈ Cijferstudio</span><span class="chip">☰ Planner</span><span class="chip">↔ Sleepbare M</span><span class="chip">⌂ Instelbaar startscherm</span>
+  </div>
+
+  <div class="show">
+    <div class="card session">
+      <h2>MagisterPro</h2>
+      <div class="small">Magister-brug &amp; skin</div>
+      <div class="ok"><i></i> Sessie gekoppeld</div>
+      <div class="token">● Alleen tijdelijke token — geen wachtwoord</div>
+      <div class="btnrow"><span>Startscherm</span><span>Rooster</span><span>Cijfers</span></div>
+    </div>
+
+    <div class="card roster">
+      <h2>Super-Rooster</h2>
+      <div class="small">Week 48 · 24 – 28 november</div>
+      <div class="days"><div class="day">M</div><div class="day on">D</div><div class="day">W</div><div class="day">D</div><div class="day">V</div></div>
+      <div class="slot i">Wiskunde <b>08:15</b></div>
+      <div class="slot pause">Pauze <b>15 min</b></div>
+      <div class="slot v">Nederlands <b>10:15</b></div>
+      <div class="slot c">Engels <b>13:00</b></div>
+      <div class="slot i">Biologie <b>14:30</b></div>
+    </div>
+
+    <div class="card grades">
+      <h2>Cijferstudio Pro</h2>
+      <div class="avg">7,4 <small>gemiddelde</small></div>
+      <svg class="spark" viewBox="0 0 260 52">
+        <defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#818cf8" stop-opacity=".45"/><stop offset="1" stop-color="#818cf8" stop-opacity="0"/></linearGradient></defs>
+        <path d="M0 40 C45 36,65 18,110 24 S180 8,260 12 L260 52 L0 52 Z" fill="url(#a)"/>
+        <path d="M0 40 C45 36,65 18,110 24 S180 8,260 12" fill="none" stroke="#a5b4fc" stroke-width="2.5"/>
+        <circle cx="260" cy="12" r="4" fill="#c7d2fe"/>
+      </svg>
+      <div class="legend"><span>Samenvattingen eruit</span><span>SE apart</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

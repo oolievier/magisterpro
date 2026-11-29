@@ -17,23 +17,26 @@ START = (79, 70, 229)     # #4f46e5
 END = (168, 85, 247)      # #a855f7
 EMERALD = (52, 211, 153)  # #34d399
 
-# Punten van de M in een 100x100-vak.
-M_POLY = [
-    (20, 75), (20, 25), (36, 25), (50, 52), (64, 25), (80, 25),
-    (80, 75), (67, 75), (67, 44), (54, 68), (46, 68), (33, 44), (33, 75),
+# De M als vier dikke lijnen in een 100x100-vak: betrouwbaarder dan een
+# self-intersecting polygon en scherp op elke icon-dichtheid.
+M_STROKES = [
+    ((24, 27), (24, 74)),
+    ((24, 27), (50, 62)),
+    ((50, 62), (76, 27)),
+    ((76, 27), (76, 74)),
 ]
+M_HALF_WIDTH = 6.5
 
 
-def inside_poly(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
-    hit = False
-    j = len(poly) - 1
-    for i in range(len(poly)):
-        xi, yi = poly[i]
-        xj, yj = poly[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            hit = not hit
-        j = i
-    return hit
+def inside_strokes(x: float, y: float) -> bool:
+    for (x1, y1), (x2, y2) in M_STROKES:
+        dx, dy = x2 - x1, y2 - y1
+        length2 = dx * dx + dy * dy
+        t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / length2))
+        px, py = x1 + t * dx, y1 + t * dy
+        if (x - px) ** 2 + (y - py) ** 2 <= M_HALF_WIDTH ** 2:
+            return True
+    return False
 
 
 def lerp(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
@@ -56,7 +59,7 @@ def sample_legacy(x: float, y: float, round_icon: bool) -> tuple[int, int, int, 
     grad = lerp(START, END, (x + y) / 2.0)
     mx = (x - 0.14) / 0.72
     my = (y - 0.14) / 0.72
-    if 0 <= mx <= 1 and 0 <= my <= 1 and inside_poly(mx * 100, my * 100, M_POLY):
+    if 0 <= mx <= 1 and 0 <= my <= 1 and inside_strokes(mx * 100, my * 100):
         return (255, 255, 255, 255)
     dx, dy = x - 0.80, y - 0.20
     if (dx * dx + dy * dy) <= 0.085 ** 2:
@@ -70,7 +73,7 @@ def sample_foreground(x: float, y: float) -> tuple[int, int, int, int]:
     # Binnen de veilige zone van adaptieve iconen (ca. 66% van het vak).
     mx = (x - 0.20) / 0.60
     my = (y - 0.20) / 0.60
-    if 0 <= mx <= 1 and 0 <= my <= 1 and inside_poly(mx * 100, my * 100, M_POLY):
+    if 0 <= mx <= 1 and 0 <= my <= 1 and inside_strokes(mx * 100, my * 100):
         return (255, 255, 255, 255)
     dx, dy = x - 0.79, y - 0.23
     if (dx * dx + dy * dy) <= 0.075 ** 2:
@@ -86,7 +89,7 @@ def sample_splash(x: float, y: float, w: int, h: int) -> tuple[int, int, int, in
     cx, cy = w / 2, h / 2
     px = (x * w - (cx - scale / 2)) / scale
     py = (y * h - (cy - scale / 2)) / scale
-    if 0 <= px <= 1 and 0 <= py <= 1 and inside_poly(px * 100, py * 100, M_POLY):
+    if 0 <= px <= 1 and 0 <= py <= 1 and inside_strokes(px * 100, py * 100):
         return (255, 255, 255, 255)
     return (*grad, 255)
 
@@ -111,7 +114,7 @@ def render(w: int, h: int, sampler, supersample: int = 3) -> list[bytearray]:
             if a <= 0:
                 row.extend((0, 0, 0, 0))
                 continue
-            row.extend((round(r / a), round(g / a), round(b / a), round(a * inv)))
+            row.extend((round(r * 255 / a), round(g * 255 / a), round(b * 255 / a), round(a * inv)))
         rows.append(row)
     return rows
 

@@ -263,6 +263,44 @@ export interface ConnectionSettings {
 export type AccentName = "indigo" | "emerald" | "rose" | "amber" | "cyan";
 export type ThemeName = "dark" | "light" | "system";
 
+export type DashboardWidgetId =
+  | "stats" | "live" | "radar" | "gap" | "errand" | "sleep"
+  | "gradeImpact" | "today" | "week" | "packing" | "impact"
+  | "attendance" | "scratchpad";
+
+export interface DashboardPrefs {
+  enabled: DashboardWidgetId[];
+  order: DashboardWidgetId[];
+}
+
+export type EffortLevel = "geen" | "beetje" | "goed" | "alles";
+
+export interface WebhookSettings {
+  url: string;
+  enabled: boolean;
+  /** Cijfers onder de 5,5 blijven in de app staan tot handmatige vrijgave. */
+  quarantine: boolean;
+}
+
+export interface QuarantinedGrade {
+  id: string;
+  gradeId: string;
+  value: number;
+  label: string;
+  subject: string;
+  date: string;
+  receivedAt: string;
+}
+
+export interface AlarmSettings {
+  /** Minuten die je nodig hebt om op te staan/aan te kleden. */
+  wakeMinutes: number;
+  /** Minuten reistijd van deur naar het gebouw. */
+  travelMinutes: number;
+  /** Adres of plaats voor de maps-link; leeg = alleen lokaalcode gebruiken. */
+  schoolAddress: string;
+}
+
 export interface PersistedState {
   theme: ThemeName;
   accent: AccentName;
@@ -293,6 +331,27 @@ export interface PersistedState {
   homeworkCompletedAt: Record<string, string>;
   /** Huiswerk uit het verleden dat bewust uit zicht is gehaald. */
   hiddenHomeworkIds: string[];
+  /** Welke dashboard-widgets staan aan, en in welke volgorde. */
+  dashboard: DashboardPrefs;
+  /** Inspanning per cijfer-id, voor de cijfer-voorspeller. */
+  effortTags: Record<string, EffortLevel>;
+  /** Vaste spullen per vak-id, gebruikt door de paklijst van morgen. */
+  subjectSupplies: Record<string, string[]>;
+  /** Afgevinkte paklijst-items per datum. */
+  packingChecked: Record<string, string[]>;
+  /** Extra spullen per datum. */
+  packingExtras: Record<string, string[]>;
+  /** Automatisch bewaard kladblokje. */
+  scratchpad: string;
+  webhook: WebhookSettings;
+  /** Cijfers onder de 5,5 die wachten op vrijgave. */
+  gradeQueue: QuarantinedGrade[];
+  /** Cijfers waarvoor al een webhook is verstuurd. */
+  sentGradeIds: string[];
+  privacyMode: boolean;
+  alarm: AlarmSettings;
+  /** Waar de leerling op school zit (lokaal/gebouw) voor de route-link. */
+  errandLocation: string;
 }
 
 export interface AppData {

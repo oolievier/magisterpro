@@ -8,7 +8,13 @@ import { publishCalendarFeed } from "@/lib/calendar";
 import type {
   AppData, PersistedState, AccentName, ThemeName, HomeworkStatus, EloStatus,
   Grade, GradeOverride, PtaColumn, ChoiceGroup, Message, BlockedSlot, Appointment,
+  DashboardWidgetId, DashboardPrefs, EffortLevel, QuarantinedGrade,
 } from "@/lib/types";
+
+const DEFAULT_WIDGETS: DashboardWidgetId[] = [
+  "stats", "live", "radar", "errand", "sleep", "gap", "gradeImpact",
+  "today", "packing", "week", "impact", "attendance", "scratchpad",
+];
 
 const STORAGE_KEY = "magisterpro-state-v2";
 /** Zermelo-sleutel staat apart van de app-state, zodat uitloggen hem niet wist. */
@@ -48,6 +54,19 @@ function friendlyLiveError(message: string, zermeloOnly = false, magisterExtensi
       : "Magister accepteert deze sessie niet meer. Log opnieuw in via de echte Magister-pagina.";
   }
   return message;
+}
+
+/** Verstuurt een cijfermelding via de serverproxy (alleen toegestane hosts). */
+async function sendGradeNotification(url: string, title: string, message: string): Promise<void> {
+  const res = await fetch("/api/webhooks/grade", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url, title, message }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null) as { error?: string } | null;
+    throw new Error(body?.error ?? "Webhook versturen mislukt.");
+  }
 }
 
 const defaultConnection: PersistedState["connection"] = {
@@ -93,6 +112,18 @@ const defaultState: PersistedState = {
   subjectColors: {},
   homeworkCompletedAt: {},
   hiddenHomeworkIds: [],
+  dashboard: { enabled: [...DEFAULT_WIDGETS], order: [...DEFAULT_WIDGETS] },
+  effortTags: {},
+  subjectSupplies: {},
+  packingChecked: {},
+  packingExtras: {},
+  scratchpad: "",
+  webhook: { url: "", enabled: false, quarantine: true },
+  gradeQueue: [],
+  sentGradeIds: [],
+  privacyMode: false,
+  alarm: { wakeMinutes: 30, travelMinutes: 10, schoolAddress: "" },
+  errandLocation: "",
 };
 
 export const ACCENTS: Record<AccentName, { name: string; rgb: string; soft: string; hex: string }> = {
@@ -149,6 +180,16 @@ interface AppContextValue {
   appointments: Appointment[];
   toggleSidebar: () => void;
   markChore: (id: string) => void;
+  setDashboard: (prefs: DashboardPrefs) => void;
+  setEffort: (gradeId: string, level: EffortLevel) => void;
+  setSubjectSupplies: (subjectId: string, items: string[]) => void;
+  togglePacked: (date: string, key: string) => void;
+  addPackingExtra: (date: string, label: string) => void;
+  setScratchpad: (text: string) => void;
+  setWebhook: (p: Partial<PersistedState["webhook"]>) => void;
+  releaseGrade: (id: string) => Promise<void>;
+  setPrivacy: (on: boolean) => void;
+  setAlarm: (p: Partial<PersistedState["alarm"]>) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -203,6 +244,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (!next.startupRoute || !next.startupRoute.startsWith("/") || next.startupRoute.startsWith("//")) {
       next.startupRoute = "/dashboard";
     }
+    // Oudere opgeslagen state heeft deze velden nog niet: veilige defaults.
+    next.dashboard = {
+      enabled: [...new Set([...(next.dashboard?.enabled ?? DEFAULT_WIDGETS)])],
+      order: [...new Set([...(next.dashboard?.order ?? DEFAULT_WIDGETS), ...DEFAULT_WIDGETS])],
+    };
+    next.webhook = { ...defaultState.webhook, ...(next.webhook ?? {}) };
+    next.alarm = { ...defaultState.alarm, ...(next.alarm ?? {}) };
+    next.effortTags ??= {};
+    next.subjectSupplies ??= {};
+    next.packingChecked ??= {};
+    next.packingExtras ??= {};
+    next.gradeQueue ??= [];
+    next.sentGradeIds ??= [];
+    next.scratchpad ??= "";
+    next.privacyMode ??= false;
+    next.errandLocation ??= "";
     setState(next);
     setMounted(true);
     const timer = setInterval(() => setNow(new Date()), 20_000);
@@ -244,6 +301,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--accent-soft", accent.soft);
     root.style.setProperty("--accent-hex", accent.hex);
   }, [state.theme, state.accent, mounted]);
+
+  /** Privacy-modus vervaagt cijfers in de hele app (hover maakt ze leesbaar). */
+  useEffect(() => {
+    if (!mounted) return;
+    document.documentElement.classList.toggle("privacy-mode", state.privacyMode);
+    return () => document.documentElement.classList.remove("privacy-mode");
+  }, [mounted, state.privacyMode]);
 
   /** Neemt de echte Magister-sessie over die de browser-extensie aanbiedt. */
   useEffect(() => {
@@ -525,6 +589,34 @@ export function Providers({ children }: { children: React.ReactNode }) {
     void publishCalendarFeed(appointments, data.subjects, data.teachers);
   }, [appointments, data.subjects, data.teachers, lastSync]);
 
+  /** Nieuwe cijfers gaan naar de webhook; onvoldoendes wachten op vrijgave. */
+  const notifiedGrades = useRef<Set<string>>(new Set());
+  const gradeSignal = data.grades.map((g) => g.id).join("|");
+  useEffect(() => {
+    if (!mounted || !state.webhook.enabled || !state.webhook.url) return;
+    const fresh = data.grades.filter((g) => g.isNew && !notifiedGrades.current.has(g.id) && !state.sentGradeIds.includes(g.id));
+    if (!fresh.length) return;
+    const subjectName = (id: string) => data.subjects.find((s) => s.id === id)?.name ?? "Onbekend vak";
+    const queued: QuarantinedGrade[] = [];
+    fresh.forEach((g) => {
+      notifiedGrades.current.add(g.id);
+      if (state.webhook.quarantine && g.value < 5.5) {
+        queued.push({
+          id: `q-${g.id}`, gradeId: g.id, value: g.value, label: g.label,
+          subject: subjectName(g.subjectId), date: g.date, receivedAt: new Date().toISOString(),
+        });
+        return;
+      }
+      void sendGradeNotification(state.webhook.url, "Nieuw cijfer · MagisterPro", `${subjectName(g.subjectId)}: ${g.label} = ${g.value}`)
+        .then(() => setState((s) => ({ ...s, sentGradeIds: [...new Set([...s.sentGradeIds, g.id])] })))
+        .catch(() => toast("Cijfermelding niet verstuurd", "warning", "Controleer de webhook-URL bij Instellingen."));
+    });
+    if (queued.length) {
+      setState((s) => ({ ...s, gradeQueue: [...s.gradeQueue.filter((q) => !queued.some((n) => n.gradeId === q.gradeId)), ...queued] }));
+      toast("Onvoldoende in wachtrij", "warning", `${queued.length} cijfer${queued.length === 1 ? "" : "s"} wacht op vrijgave bij Instellingen.`);
+    }
+  }, [mounted, gradeSignal, state.webhook.enabled, state.webhook.url, state.webhook.quarantine, state.sentGradeIds, data.grades, data.subjects]);
+
   const saveZermeloKey = useCallback(() => {
     const c = connectionRef.current;
     if (!c.zermeloToken || !c.zermeloSubdomain) return false;
@@ -571,6 +663,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       customHomework: [], messages: [], sentMessages: [], notes: {}, eloStatus: {},
       blockedSlots: [], focusSessions: [], completedChores: [], fakeGrades: [], gradeOverrides: {}, seenIds: [],
       subjectColors: {}, homeworkCompletedAt: {}, hiddenHomeworkIds: [],
+      effortTags: {}, subjectSupplies: {}, packingChecked: {}, packingExtras: {},
+      scratchpad: "", gradeQueue: [], sentGradeIds: [], errandLocation: "",
     }));
   }, []);
 
@@ -655,6 +749,39 @@ export function Providers({ children }: { children: React.ReactNode }) {
     },
     hideHomeworkIds: (ids) => patch({ hiddenHomeworkIds: [...new Set([...state.hiddenHomeworkIds, ...ids])] }),
     restoreHiddenHomework: () => patch({ hiddenHomeworkIds: [] }),
+    setDashboard: (prefs) => patch({ dashboard: prefs }),
+    setEffort: (gradeId, level) => patch({ effortTags: { ...state.effortTags, [gradeId]: level } }),
+    setSubjectSupplies: (subjectId, items) => patch({ subjectSupplies: { ...state.subjectSupplies, [subjectId]: items } }),
+    togglePacked: (date, key) => patch({
+      packingChecked: {
+        ...state.packingChecked,
+        [date]: state.packingChecked[date]?.includes(key)
+          ? state.packingChecked[date].filter((k) => k !== key)
+          : [...(state.packingChecked[date] ?? []), key],
+      },
+    }),
+    addPackingExtra: (date, label) => patch({
+      packingExtras: { ...state.packingExtras, [date]: [...(state.packingExtras[date] ?? []), label] },
+    }),
+    setScratchpad: (text) => patch({ scratchpad: text }),
+    setWebhook: (p) => patch({ webhook: { ...state.webhook, ...p } }),
+    releaseGrade: async (id) => {
+      const item = state.gradeQueue.find((q) => q.id === id);
+      if (!item || !state.webhook.url) return;
+      try {
+        await sendGradeNotification(state.webhook.url, "Cijfer vrijgegeven · MagisterPro", `${item.subject}: ${item.label} = ${item.value}`);
+        setState((s) => ({
+          ...s,
+          gradeQueue: s.gradeQueue.filter((q) => q.id !== id),
+          sentGradeIds: [...new Set([...s.sentGradeIds, item.gradeId])],
+        }));
+        toast("Cijfer vrijgegeven", "success", "De melding is verstuurd.");
+      } catch (error) {
+        toast("Versturen mislukt", "warning", error instanceof Error ? error.message : "Controleer de webhook-URL.");
+      }
+    },
+    setPrivacy: (on) => patch({ privacyMode: on }),
+    setAlarm: (p) => patch({ alarm: { ...state.alarm, ...p } }),
     choiceGroups,
     appointments,
     toggleSidebar: () => patch({ sidebarCollapsed: !state.sidebarCollapsed }),

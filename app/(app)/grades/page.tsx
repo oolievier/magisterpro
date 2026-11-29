@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Calculator, FlaskConical, ShieldCheck, BarChart3, LayoutGrid, ChevronRight, TrendingUp, TrendingDown, ScanSearch, Eye, EyeOff } from "lucide-react";
+import { Calculator, FlaskConical, ShieldCheck, BarChart3, LayoutGrid, ChevronRight, TrendingUp, TrendingDown, ScanSearch, Eye, EyeOff, Brain } from "lucide-react";
 import { useApp } from "@/app/providers";
 import { subjectStats, examCheck, formatGrade } from "@/lib/calculations/grades";
 import { SubjectDetailModal } from "@/components/grades/SubjectDetailModal";
@@ -12,6 +12,7 @@ import { SandboxSimulator } from "@/components/grades/SandboxSimulator";
 import { ExamChecker } from "@/components/grades/ExamChecker";
 import { GradeAnalytics } from "@/components/grades/GradeAnalytics";
 import { GradeDetectionPanel } from "@/components/grades/GradeDetectionPanel";
+import { EffortTracker } from "@/components/grades/EffortTracker";
 import { Pill, ProgressBar } from "@/components/ui/Primitives";
 
 const TABS = [
@@ -21,6 +22,7 @@ const TABS = [
   { id: "slaagzak", label: "Slaag/Zak-check", icon: ShieldCheck },
   { id: "analytics", label: "Analytics & records", icon: BarChart3 },
   { id: "detectie", label: "Cijferdetectie", icon: ScanSearch },
+  { id: "inspanning", label: "Inspanning vs. resultaat", icon: Brain },
 ];
 
 function GradesView() {
@@ -102,7 +104,7 @@ function GradesView() {
                   <ChevronRight size={16} className="text-slate-300 transition group-hover:translate-x-1 group-hover:text-accent dark:text-white/20" />
                 </div>
                 <div className="flex items-end justify-between">
-                  <div><p className="mono text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{formatGrade(stats.average)}</p>
+                  <div><p className="mono sensitive text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{formatGrade(stats.average)}</p>
                     <p className="mt-0.5 text-[10px] text-slate-400">afgerond: <span className="mono font-bold text-slate-600 dark:text-white/70">{formatGrade(stats.rounded)}</span></p></div>
                   <span className={`mono flex items-center gap-1 text-xs font-bold ${delta >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                     {delta >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}{delta >= 0 ? "+" : ""}{formatGrade(delta)}
@@ -127,6 +129,7 @@ function GradesView() {
       {tab === "slaagzak" && <ExamChecker />}
       {tab === "analytics" && <GradeAnalytics />}
       {tab === "detectie" && <GradeDetectionPanel />}
+      {tab === "inspanning" && <EffortTracker />}
 
       <SubjectDetailModal subjectId={detailId} onClose={() => { setDetailId(null); if (params.get("subject")) router.replace("/grades", { scroll: false }); }} />
     </div>

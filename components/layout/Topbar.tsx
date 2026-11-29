@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { Search, Bell, Clock3, Timer, Command, ArrowUpRight, AlertTriangle, CalendarClock, BookOpen, ChevronRight, ExternalLink } from "lucide-react";
+import { Search, Bell, Clock3, Timer, Command, ArrowUpRight, AlertTriangle, CalendarClock, BookOpen, ChevronRight, ExternalLink, Eye, EyeOff, Keyboard } from "lucide-react";
 import { useApp } from "@/app/providers";
 import { CancellationBurst } from "@/components/ui/CancellationBurst";
 import { ThemeControls } from "./ThemeControls";
@@ -12,9 +12,9 @@ import { NAV } from "./Sidebar";
 import { daysUntil, hoursUntil } from "@/lib/format";
 import { openMagister } from "@/lib/extension";
 
-export function Topbar({ onSearch }: { onSearch: () => void }) {
+export function Topbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => void }) {
   const pathname = usePathname();
-  const { now, data, choiceGroups, state } = useApp();
+  const { now, data, choiceGroups, state, setPrivacy } = useApp();
   const [alertsOpen, setAlertsOpen] = useState(false);
   const label = NAV.find((n) => n.href === pathname)?.label ?? (pathname === "/settings" ? "Instellingen" : "MagisterPro");
 
@@ -68,6 +68,15 @@ export function Topbar({ onSearch }: { onSearch: () => void }) {
         <ExternalLink size={15} />
         <span className="text-[11px] font-semibold">Magister</span>
       </button>
+      <button
+        onClick={() => setPrivacy(!state.privacyMode)}
+        className={`btn-ghost !p-2 ${state.privacyMode ? "!text-accent" : ""}`}
+        title={state.privacyMode ? "Privacy-modus uit (Shift + P)" : "Privacy-modus aan (Shift + P)"}
+        aria-label={state.privacyMode ? "Privacy-modus uitzetten" : "Privacy-modus aanzetten"}
+      >
+        {state.privacyMode ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+      <button onClick={onHelp} className="btn-ghost hidden !p-2 sm:inline-flex" title="Sneltoetsen (?)" aria-label="Sneltoetsen"><Keyboard size={18} /></button>
       <ThemeControls />
 
       <div className="relative">

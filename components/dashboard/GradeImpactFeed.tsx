@@ -52,7 +52,7 @@ export function GradeImpactFeed() {
               </div>
               <div className="text-right">
                 <div className="flex items-center justify-end gap-2">
-                  <span className="mono text-lg font-bold text-slate-900 dark:text-white">{formatGrade(g.value)}</span>
+                  <span className="mono sensitive text-lg font-bold text-slate-900 dark:text-white">{formatGrade(g.value)}</span>
                   {isParty && <PartyPopper size={15} className="text-amber-400" />}
                 </div>
                 <p className={`mono text-[11px] font-semibold ${impact >= 0 ? "text-emerald-400" : "text-rose-400"}`}>

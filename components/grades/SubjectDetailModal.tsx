@@ -48,7 +48,7 @@ export function SubjectDetailModal({ subjectId, onClose }: { subjectId: string |
                 <td className="px-3 py-2.5 text-slate-700 dark:text-white/80">{g.label}{g.isNew && <span className="new-badge ml-2">Nieuw</span>}</td>
                 <td className="px-3 py-2.5"><Pill tone={g.type === "PTA" ? "accent" : g.type === "REP" ? "blue" : "neutral"}>{g.type}</Pill></td>
                 <td className="mono px-3 py-2.5 text-right text-slate-400">{g.weight}×</td>
-                <td className={`mono px-4 py-2.5 text-right text-sm font-bold ${g.value >= 6 ? "text-emerald-400" : "text-rose-400"}`}>{formatGrade(g.value)}</td>
+                <td className={`mono sensitive px-4 py-2.5 text-right text-sm font-bold ${g.value >= 6 ? "text-emerald-400" : "text-rose-400"}`}>{formatGrade(g.value)}</td>
               </tr>
             ))}
           </tbody>
@@ -60,9 +60,9 @@ export function SubjectDetailModal({ subjectId, onClose }: { subjectId: string |
   return (
     <Modal open={Boolean(subjectId)} onClose={onClose} title={`${subject.name} — cijferdossier`} subtitle={subject.description} wide>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Gemiddelde" value={formatGrade(stats.average)} hint={`${stats.count} cijfers · ${stats.totalWeight}× weging`} />
-        <StatCard label="Schoolexamen" value={formatGrade(stats.seAverage)} tone="blue" hint={`${seGrades.length} SE-cijfers`} />
-        <StatCard label="Voortgang" value={formatGrade(stats.progressAverage)} tone="emerald" hint={`${progressGrades.length} overige cijfers`} />
+        <StatCard label="Gemiddelde" value={formatGrade(stats.average)} hint={`${stats.count} cijfers · ${stats.totalWeight}× weging`} sensitive />
+        <StatCard label="Schoolexamen" value={formatGrade(stats.seAverage)} tone="blue" hint={`${seGrades.length} SE-cijfers`} sensitive />
+        <StatCard label="Voortgang" value={formatGrade(stats.progressAverage)} tone="emerald" hint={`${progressGrades.length} overige cijfers`} sensitive />
         <StatCard label="PTA afgerond" value={Math.round(stats.ptaProgress)} suffix="%" tone="amber" hint="van het schoolexamen" />
       </div>
 

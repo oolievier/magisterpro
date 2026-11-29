@@ -28,6 +28,9 @@ export function Modal({
           className="fixed inset-0 z-[75] flex items-start justify-center overflow-y-auto bg-black/65 p-4 py-[6vh] backdrop-blur-sm"
           onMouseDown={onClose}>
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             initial={{ opacity: 0, scale: 0.96, y: 18 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 12 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             onMouseDown={(e) => e.stopPropagation()}

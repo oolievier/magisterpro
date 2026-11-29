@@ -4,10 +4,10 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 
 export function StatCard({
-  label, value, suffix, hint, icon: Icon, tone = "accent", delay = 0,
+  label, value, suffix, hint, icon: Icon, tone = "accent", delay = 0, sensitive = false,
 }: {
   label: string; value: string | number; suffix?: string; hint?: string; icon?: LucideIcon;
-  tone?: "accent" | "emerald" | "amber" | "rose" | "blue"; delay?: number;
+  tone?: "accent" | "emerald" | "amber" | "rose" | "blue"; delay?: number; sensitive?: boolean;
 }) {
   const tones = {
     accent: "bg-accent/12 text-accent",
@@ -22,7 +22,7 @@ export function StatCard({
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-white/40">{label}</p>
         {Icon && <span className={`rounded-lg p-1.5 ${tones[tone]}`}><Icon size={15} /></span>}
       </div>
-      <p className="mono text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+      <p className={`mono text-2xl font-bold tracking-tight text-slate-900 dark:text-white ${sensitive ? "sensitive" : ""}`}>
         {value}<span className="ml-0.5 text-sm font-medium text-slate-400">{suffix}</span>
       </p>
       {hint && <p className="mt-1 text-[11px] text-slate-400 dark:text-white/35">{hint}</p>}

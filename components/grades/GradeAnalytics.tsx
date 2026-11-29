@@ -76,8 +76,8 @@ export function GradeAnalytics() {
       <div>
         <p className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white/90"><Medal size={17} className="text-amber-400" /> Cijfer-Recordboek</p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Hoogste cijfer ooit" value={records.highest ? formatGrade(records.highest.grade.value) : "—"} hint={records.highest ? `${records.highest.subject?.name} · ${records.highest.grade.label}` : "Geen data"} icon={Medal} tone="amber" />
-          <StatCard label="Grootste comeback" value={records.comeback ? `+${formatGrade(records.comeback.delta)}` : "—"} hint={records.comeback ? `${data.subjects.find((s) => s.id === records.comeback!.subjectId)?.name}: ${formatGrade(records.comeback.from)} → ${formatGrade(records.comeback.to)}` : "Geen data"} icon={Flame} tone="rose" />
+          <StatCard label="Hoogste cijfer ooit" value={records.highest ? formatGrade(records.highest.grade.value) : "—"} hint={records.highest ? `${records.highest.subject?.name} · ${records.highest.grade.label}` : "Geen data"} icon={Medal} tone="amber" sensitive />
+          <StatCard label="Grootste comeback" value={records.comeback ? `+${formatGrade(records.comeback.delta)}` : "—"} hint={records.comeback ? `${data.subjects.find((s) => s.id === records.comeback!.subjectId)?.name}: ${formatGrade(records.comeback.from)} → ${formatGrade(records.comeback.to)}` : "Geen data"} icon={Flame} tone="rose" sensitive />
           <StatCard label="Meest constante vak" value={records.consistent ? data.subjects.find((s) => s.id === records.consistent!.subjectId)?.short ?? "—" : "—"} hint={records.consistent ? `Spreiding slechts ${formatGrade(records.consistent.spread)}` : "Geen data"} icon={Target} tone="emerald" />
           <StatCard label="Beste toetsdag" value={records.bestWeekday} hint="Gemiddeld hoogste cijfer" icon={TrendingUp} tone="blue" />
         </div>

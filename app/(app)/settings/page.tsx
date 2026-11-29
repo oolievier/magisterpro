@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  BellRing, CalendarDays, CheckCircle2, Copy, ExternalLink, GraduationCap, House, KeyRound, Link2, Loader2, LogOut, Palette,
-  Radio, RefreshCw, RotateCcw, ShieldCheck, Sparkles, XCircle,
+  AlarmClock, BellRing, CalendarDays, CheckCircle2, Copy, ExternalLink, GraduationCap, House, KeyRound, Link2, Loader2, LogOut, Palette,
+  Radio, RefreshCw, RotateCcw, Send, ShieldAlert, ShieldCheck, Sparkles, XCircle,
 } from "lucide-react";
 import { useApp, ACCENTS } from "@/app/providers";
 import { normalizeMagisterHost } from "@/lib/api/magister";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/calendar";
 import { toast } from "@/components/ui/Toaster";
 import { requestLessonNotificationPermission } from "@/lib/native/notifications";
+import { alarmSyncUrl, publishAlarmSync } from "@/lib/alarm-sync";
 import { Pill } from "@/components/ui/Primitives";
 import type { EducationLevel, AccentName, ThemeName } from "@/lib/types";
 
@@ -46,6 +47,7 @@ export default function SettingsPage() {
     savedZermeloKey, saveZermeloKey, forgetZermeloKey,
     setSubjectColor, resetSubjectColors,
     loading, loadError, lastSync, data, appointments,
+    setAlarm, setWebhook, releaseGrade,
   } = useApp();
   const c = state.connection;
   const [mSchool, setMSchool] = useState(c.magisterSchool);
@@ -56,6 +58,8 @@ export default function SettingsPage() {
   const [extMessage, setExtMessage] = useState("");
   const [calendarToken, setCalendarToken] = useState("");
   const [calendarBusy, setCalendarBusy] = useState(false);
+  const [alarmBusy, setAlarmBusy] = useState(false);
+  const [testBusy, setTestBusy] = useState(false);
 
   useEffect(() => { setMSchool(c.magisterSchool); }, [c.magisterSchool]);
   useEffect(() => { setCalendarToken(getCalendarToken()); }, []);
@@ -148,6 +152,42 @@ export default function SettingsPage() {
     } catch {
       toast("Kopiëren niet gelukt", "warning", "Selecteer de link hierboven handmatig.");
     }
+  };
+
+  const alarmTextUrl = alarmSyncUrl(calendarToken, true);
+
+  const copyText = async (value: string, message: string) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast(message, "success", "De link staat op je klembord.");
+    } catch {
+      toast("Kopiëren niet gelukt", "warning", "Selecteer de link hierboven handmatig.");
+    }
+  };
+
+  const publishAlarm = async () => {
+    setAlarmBusy(true);
+    const result = await publishAlarmSync(appointments, state.alarm);
+    setAlarmBusy(false);
+    toast(result ? "Wekker bijgewerkt" : "Geen wekkertijd", result ? "success" : "warning",
+      result ? `${result.time} — ${result.lessonCount} lessen op ${result.date}.` : "Geen lessen gevonden voor morgen.");
+  };
+
+  const testWebhook = async () => {
+    if (!state.webhook.url) return;
+    setTestBusy(true);
+    try {
+      const res = await fetch("/api/webhooks/grade", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: state.webhook.url, title: "Testmelding · MagisterPro", message: "Je webhook werkt. Vanaf nu verschijnen nieuwe cijfers hier." }),
+      });
+      const body = await res.json().catch(() => null) as { error?: string } | null;
+      toast(res.ok ? "Testmelding verstuurd" : "Testmelding mislukt", res.ok ? "success" : "warning", body?.error);
+    } catch {
+      toast("Testmelding mislukt", "warning", "Controleer je verbinding en webhook-URL.");
+    }
+    setTestBusy(false);
   };
 
   return (
@@ -339,6 +379,37 @@ export default function SettingsPage() {
       </section>
 
       <section className="panel p-5">
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="rounded-xl bg-indigo-500/12 p-2 text-indigo-400"><AlarmClock size={17} /></span>
+          <div>
+            <h2 className="section-title">Wekker-sync voor Apple Opdrachten</h2>
+            <p className="text-xs text-slate-500 dark:text-white/45">Deze link geeft alleen de berekende wekkertijd voor je eerste echte les van morgen.</p>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label><span className="label !mb-1">Tijd om op te staan en aan te kleden</span><input type="number" min={0} max={180} className="input mono" value={state.alarm.wakeMinutes} onChange={(e) => setAlarm({ wakeMinutes: Number(e.target.value) })} /></label>
+          <label><span className="label !mb-1">Reistijd naar school (minuten)</span><input type="number" min={0} max={180} className="input mono" value={state.alarm.travelMinutes} onChange={(e) => setAlarm({ travelMinutes: Number(e.target.value) })} /></label>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button onClick={() => void publishAlarm()} disabled={alarmBusy} className="btn-secondary">
+            {alarmBusy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} Wekkertijd publiceren
+          </button>
+          <button onClick={() => void copyText(alarmSyncUrl(calendarToken), "Wekker-JSON-link gekopieerd")} disabled={!calendarToken} className="btn-secondary"><Copy size={13} /> Kopieer JSON-link</button>
+          <button onClick={() => void copyText(alarmTextUrl, "Wekker-tijdlink gekopieerd")} disabled={!alarmTextUrl} className="btn-secondary"><Copy size={13} /> Kopieer HH:MM-link</button>
+        </div>
+        {calendarToken ? (
+          <div className="mt-3 rounded-xl border border-slate-200 p-3 dark:border-white/[0.08]">
+            <p className="mono break-all text-[10px] text-slate-500 dark:text-white/50">{alarmTextUrl || "Open de app in de browser om de link te zien."}</p>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
+              Maak in <strong>Opdrachten</strong> een automatisation: <em>Haal inhoud op van URL</em> → plak de HH:MM-link → <em>Stel alarm in</em>. Kies voor de JSON-link als je het tijdstip eerst wilt verwerken. Zolang je app je rooster synchroniseert, blijft de wekkertijd actueel.
+            </p>
+          </div>
+        ) : (
+          <p className="mt-3 text-[11px] text-amber-400">Maak eerst een agenda-link hierboven aan; de wekker gebruikt dezelfde privé-token.</p>
+        )}
+      </section>
+
+      <section className="panel p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="rounded-xl bg-rose-500/15 p-2 text-rose-400"><BellRing size={17} /></span>
@@ -352,6 +423,50 @@ export default function SettingsPage() {
         <p className="text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
           In de Android-app gebruikt dit echte systeemmeldingen. In de browser werkt het als je webmeldingen hebt toegestaan; anders verschijnt er een melding in de app zelf.
         </p>
+      </section>
+
+      <section className="panel p-5">
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="rounded-xl bg-emerald-500/12 p-2 text-emerald-400"><Send size={17} /></span>
+          <div>
+            <h2 className="section-title">Cijfermeldingen & automatisering</h2>
+            <p className="text-xs text-slate-500 dark:text-white/45">Stuur nieuwe cijfers naar een Discord- of WhatsApp-webhook, met quarantaine voor onvoldoendes.</p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="label" htmlFor="webhook-url">Webhook-URL (alleen publieke https)</label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input id="webhook-url" className="input mono min-w-0 flex-1 text-[11px]" placeholder="https://discord.com/api/webhooks/…" value={state.webhook.url}
+                onChange={(e) => setWebhook({ url: e.target.value })} autoComplete="off" />
+              <button onClick={() => void testWebhook()} disabled={testBusy || !state.webhook.url} className="btn-secondary justify-center">
+                {testBusy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} Test melding
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setWebhook({ enabled: !state.webhook.enabled })} className={`btn-secondary ${state.webhook.enabled ? "!border-emerald-400/40 !text-emerald-400" : ""}`}>
+              {state.webhook.enabled ? <CheckCircle2 size={13} /> : <XCircle size={13} />} {state.webhook.enabled ? "Meldingen aan" : "Meldingen uit"}
+            </button>
+            <button onClick={() => setWebhook({ quarantine: !state.webhook.quarantine })} className={`btn-secondary ${state.webhook.quarantine ? "!border-amber-400/40 !text-amber-400" : ""}`}>
+              <ShieldAlert size={13} /> Quarantaine {state.webhook.quarantine ? "aan (< 5,5)" : "uit"}
+            </button>
+          </div>
+          <p className="text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
+            Nieuwe cijfers worden eenmalig verstuurd. Cijfers onder de 5,5 blijven in de wachtrij totdat je ze hier vrijgeeft. De URL wordt alleen op dit apparaat bewaard; de server verstuurt de melding en accepteert geen lokale of http-adressen.
+          </p>
+          {state.gradeQueue.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.05] p-3">
+              <p className="text-[11px] font-bold text-amber-400">Wachtrij · {state.gradeQueue.length} cijfer{state.gradeQueue.length === 1 ? "" : "s"} wacht op vrijgave</p>
+              {state.gradeQueue.map((item) => (
+                <div key={item.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 dark:border-white/[0.08]">
+                  <span className="min-w-0 flex-1 text-[11px] text-slate-700 dark:text-white/75">{item.subject} · {item.label} · <span className="mono">{item.value}</span></span>
+                  <button onClick={() => void releaseGrade(item.id)} disabled={!state.webhook.url} className="btn-secondary !py-1 !text-[10px]"><Send size={11} /> Vrijgeven</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       <section className="panel p-5">

@@ -212,6 +212,11 @@ button:active:not(:disabled) { transform: scale(0.97); }
    enter-animatie, zonder exit-wachttijd. */
 .page-enter { animation: mp-fade-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
+/* Privacy-modus: cijfers zijn zichtbaar maar niet leesbaar tot je erover hovert. */
+.sensitive { transition: filter 0.18s ease, opacity 0.18s ease; }
+.privacy-mode .sensitive { filter: blur(7px); user-select: none; }
+.privacy-mode .sensitive:hover { filter: none; user-select: auto; }
+
 /* Laatste regel: respecteer de systeeminstelling voor minder beweging. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

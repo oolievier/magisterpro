@@ -1,0 +1,35 @@
+name: Chrome Web Store
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "cws-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Upload nieuwe extensieversie
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code ophalen
+        uses: actions/checkout@v4
+
+      - name: Node.js instellen
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extension-zip bouwen
+        run: python3 scripts/build_extension_zip.py
+
+      - name: Uploaden en publiceren
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: node scripts/chrome-webstore-upload.mjs

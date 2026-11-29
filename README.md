@@ -61,9 +61,24 @@ De map `extension/` bevat een Manifest V3-extensie voor Chrome en Edge. Laad hem
 
 Directe download: [`extension.zip`](https://github.com/oolievier/magisterpro/raw/main/extension.zip). Pak het zipbestand uit en selecteer de uitgepakte map bij **Uitpakken**.
 
+#### Chrome Web Store (automatische updates)
+
+De **eerste** publicatie moet handmatig in het [Developer Dashboard](https://chrome.google.com/webstore/devconsole/): de API kan geen nieuwe items aanmaken. Upload daar `extension.zip`, vul de winkelvermelding in en link het privacybeleid op `https://magisterpro.vercel.app/privacy` (`store/` bevat het 128×128-icoon). Zet 2FA aan op het Google-account.
+
+Eenmalige API-koppeling daarna:
+
+1. Google Cloud Console → project → **Chrome Web Store API** inschakelen.
+2. **OAuth consent screen** (External), eigen e-mail als testgebruiker.
+3. **Credentials → OAuth client ID → Web application**, met `https://developers.google.com/oauthplayground` als redirect-URI.
+4. In de [OAuth Playground](https://developers.google.com/oauthplayground): eigen credentials gebruiken, scope `https://www.googleapis.com/auth/chromewebstore`, autoriseren en ** Exchange authorization code for tokens ** om een refresh token te krijgen.
+5. In het Developer Dashboard: Publisher ID (Publisher → Settings) en item ID (Package-tab) opzoeken.
+6. Vijf GitHub Secrets toevoegen: `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN`, `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`.
+
+Daarna is uploaden/publisheren geautomatiseerd: verhoog de versie in `extension/manifest.json` en start `gh workflow run chrome-webstore.yml` (of push een `cws-v*`-tag). Het script bouwt de zip, uploadt die via API v2 en dient de versie in voor review; gebruikers krijgen de update daarna automatisch. Secrets worden nooit gelogd.
+
 - De content scripts op `accounts.magister.net` en de schoolportals lezen de `oidc.user:…`-sessie die de officiële Magister-site zelf in `sessionStorage` schrijft. Er wordt geen wachtwoord verstuurd of door MagisterPro opgeslagen.
 - De service worker bewaart de laatste echte sessie in `chrome.storage.local` en geeft die aan open MagisterPro-tabbladen door via het `magisterpro:extension-session`-event.
-- Op Magister-pagina's verschijnt een klein paneel met **Terug naar MagisterPro** en snelkoppelingen naar Command Center, Cijferstudio, Rooster, Planner en Instellingen, plus een subtiele donker/glas-skin die je aan en uit kunt zetten. De UI staat in een Shadow DOM (versie 1.0.5), zodat CSS van andere extensies zoals StudyTools de knop niet meer kan uitrekken of een zwarte balk kan tonen.
+- Op Magister-pagina's verschijnt een klein paneel met **Terug naar MagisterPro** en snelkoppelingen naar Startscherm, Cijferstudio, Rooster, Planner en Instellingen, plus een subtiele donker/glas-skin die je aan en uit kunt zetten. De UI staat in een Shadow DOM (versie 1.0.5), zodat CSS van andere extensies zoals StudyTools de knop niet meer kan uitrekken of een zwarte balk kan tonen.
 - In MagisterPro staat de knop **Wissel naar Magister** in de topbalk, op `/login` en in Instellingen. Met de extensie focus je een bestaande Magister-tab of opent hij er een; zonder extensie valt hij terug op `accounts.magister.net`. Zonder tokenoverdracht blijft de echte login op de Magister-pagina.
 - `app/providers.tsx` neemt de sessie automatisch over. Je hoeft op `/login` niets in te vullen; daarna laden alle modules live data.
 - Extensiesessies worden niet via de algemene tokenendpoint vernieuwd: een accountcenter-`refresh_token` gaf `invalid_grant`. Bij verloping vraagt de app je de echte Magister-pagina te verversen. Instellingen bevat ook een schoolveld als de school niet automatisch herkend wordt.

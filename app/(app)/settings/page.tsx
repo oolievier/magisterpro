@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   BellRing, CalendarDays, CheckCircle2, Copy, ExternalLink, GraduationCap, House, KeyRound, Link2, Loader2, LogOut, Palette,
@@ -225,7 +226,7 @@ export default function SettingsPage() {
               <KeyRound size={14} /> Magister-sessie via extensie ophalen
             </button>
             <p className="text-[11px] text-slate-500 dark:text-white/50">
-              Log in op <a className="font-semibold text-indigo-400 underline" href="https://accounts.magister.net/" target="_blank" rel="noreferrer">accounts.magister.net</a> of je <a className="font-semibold text-indigo-400 underline" href={`https://${c.magisterSchool || "accounts.magister.net"}`} target="_blank" rel="noreferrer">schoolportaal</a> met de extensie geïnstalleerd, en vernieuw die pagina een keer. Daarna werkt deze knop.
+              Log in op <a className="font-semibold text-indigo-400 underline" href="https://accounts.magister.net/" target="_blank" rel="noreferrer">accounts.magister.net</a> of je <a className="font-semibold text-indigo-400 underline" href={`https://${c.magisterSchool || "accounts.magister.net"}`} target="_blank" rel="noreferrer">schoolportaal</a> met de extensie geïnstalleerd, en vernieuw die pagina een keer. Daarna werkt deze knop. Zie ook de <Link className="font-semibold text-indigo-400 underline" href="/privacy">privacyverklaring</Link>.
             </p>
             {extMessage && <p className="text-[11px] text-amber-400">{extMessage}</p>}
           </div>

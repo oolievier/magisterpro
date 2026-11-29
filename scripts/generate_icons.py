@@ -11,7 +11,8 @@ import os
 import struct
 import zlib
 
-RES = os.path.join(os.path.dirname(__file__), "..", "android", "app", "src", "main", "res")
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
 
 START = (79, 70, 229)     # #4f46e5
 END = (168, 85, 247)      # #a855f7
@@ -176,6 +177,11 @@ def main() -> None:
             os.path.join(RES, folder, "splash.png"),
             render(w, h, lambda x, y, w=w, h=h: sample_splash(x, y, w, h), 2),
         )
+
+    write_png(
+        os.path.join(ROOT, "store", "icon-128.png"),
+        render(128, 128, lambda x, y: sample_legacy(x, y, False), 4),
+    )
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import { useApp } from "@/app/providers";
 import { Modal } from "@/components/ui/Modal";
 import { Pill, ProgressBar } from "@/components/ui/Primitives";
 import { conflictsFor } from "@/lib/calculations/planner";
-import { weightedAverage } from "@/lib/calculations/grades";
+import { weightedAverage, gradesForMainAverage } from "@/lib/calculations/grades";
 import { timeLabel, shortDate, relativeDeadline } from "@/lib/format";
 import { zermelo } from "@/lib/api/zermelo";
 import { magister } from "@/lib/api/magister";
@@ -47,8 +47,8 @@ export function KwtModal({ group, onClose }: { group: ChoiceGroup | null; onClos
   };
 
   const lowSubjects = useMemo(
-    () => data.subjects.filter((s) => weightedAverage(data.grades.filter((g) => g.subjectId === s.id)) < 6).map((s) => s.id),
-    [data.subjects, data.grades]
+    () => data.subjects.filter((s) => weightedAverage(gradesForMainAverage(data.grades.filter((g) => g.subjectId === s.id), state.connection.level)) < 6).map((s) => s.id),
+    [data.subjects, data.grades, state.connection.level]
   );
 
   const options = useMemo(() => {

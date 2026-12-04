@@ -56,6 +56,8 @@ export interface SubjectStats {
   seAverage: number;
   progressAverage: number;
   count: number;
+  seCount: number;
+  progressCount: number;
   totalWeight: number;
   trend: { date: string; value: number; label: string }[];
   spread: number;
@@ -66,18 +68,22 @@ export interface SubjectStats {
 export function subjectStats(
   subjectId: string,
   grades: Grade[],
-  columns: PtaColumn[] = []
+  columns: PtaColumn[] = [],
+  level?: EducationLevel
 ): SubjectStats {
   const own = grades.filter((g) => g.subjectId === subjectId && !isSummaryGrade(g));
   const se = own.filter(isSeGrade);
   const progress = own.filter((g) => !isSeGrade(g));
-  const sorted = [...own].sort((a, b) => a.date.localeCompare(b.date));
+  // In een examenjaar telt alles mee voor het hoofdgemiddelde. In andere jaren
+  // blijven SE en voortgang twee aparte gemiddelden; `average` is dan voortgang.
+  const included = gradesForMainAverage(own, level);
+  const sorted = [...included].sort((a, b) => a.date.localeCompare(b.date));
   let running: Grade[] = [];
   const trend = sorted.map((g) => {
     running.push(g);
     return { date: g.date, value: round2(weightedAverage(running)), label: g.label };
   });
-  const avg = weightedAverage(own);
+  const avg = weightedAverage(included);
   const values = own.map((g) => g.value);
   const spread = values.length > 1 ? Math.max(...values) - Math.min(...values) : 0;
   const subjectColumns = columns.filter((c) => c.subjectId === subjectId);
@@ -93,11 +99,13 @@ export function subjectStats(
     seAverage: weightedAverage(se),
     progressAverage: weightedAverage(progress),
     count: own.length,
-    totalWeight: own.reduce((s, g) => s + g.weight, 0),
+    seCount: se.length,
+    progressCount: progress.length,
+    totalWeight: included.reduce((s, g) => s + g.weight, 0),
     trend,
     spread,
     ptaProgress: allWeight ? (doneWeight / allWeight) * 100 : 0,
-    nextRoundGap: own.length ? Math.max(0, round2(roundedUp - avg)) : 0,
+    nextRoundGap: included.length ? Math.max(0, round2(roundedUp - avg)) : 0,
   };
 }
 
@@ -113,15 +121,16 @@ export interface WhatIfResult {
   scenarios: { grade: number; resultingAverage: number; delta: number }[];
 }
 
-export function whatIf(target: number, grades: Grade[], weight: number): WhatIfResult {
-  const avg = weightedAverage(grades);
-  const w = grades.reduce((s, g) => s + g.weight, 0);
+export function whatIf(target: number, grades: Grade[], weight: number, level?: EducationLevel): WhatIfResult {
+  const relevant = gradesForMainAverage(grades, level);
+  const avg = weightedAverage(relevant);
+  const w = relevant.reduce((s, g) => s + g.weight, 0);
   const required = neededGrade(avg, w, target, weight);
   return {
     required: round2(required),
     achievable: required <= 10,
     scenarios: [5, 6, 7, 8].map((g) => {
-      const resultingAverage = weightedAverage([...grades, { ...grades[0], value: g, weight, fake: true }]);
+      const resultingAverage = weightedAverage([...relevant, { ...relevant[0], value: g, weight, fake: true }]);
       return { grade: g, resultingAverage: round2(resultingAverage), delta: round2(resultingAverage - avg) };
     }),
   };
@@ -163,7 +172,14 @@ export function compensationFor(rounded: number): number {
 }
 
 const CORE_PATTERNS = [/nederlands/i, /engels/i, /wiskunde/i];
-const EXAM_YEARS = new Set<EducationLevel>(["havo5", "vwo5", "vwo6"]);
+export const EXAM_YEARS = new Set<EducationLevel>(["havo5", "vwo5", "vwo6"]);
+export const isExamYear = (level: EducationLevel) => EXAM_YEARS.has(level);
+
+/** In examenjaren tellen SE en voortgang samen; daarbuiten blijven ze gescheiden. */
+export function gradesForMainAverage(grades: Grade[], level?: EducationLevel): Grade[] {
+  if (!level || isExamYear(level)) return grades;
+  return grades.filter((g) => !isSeGrade(g));
+}
 
 export function examCheck(
   subjects: Subject[],
@@ -183,14 +199,17 @@ export function examCheck(
         && Number.isFinite(g.value) && g.value > 0
         && Number.isFinite(g.weight) && g.weight > 0
       );
-      const raw = weightedAverage(own);
+      // Buiten het examenjaar mogen SE en voortgang niet tot één cijfer worden
+      // samengevoegd. Daar telt voor deze tussenstand alleen de voortgang mee.
+      const relevant = gradesForMainAverage(own, level);
+      const raw = weightedAverage(relevant);
       return {
         subjectId: s.id,
         raw,
         // Rapportcijfers worden half-omhoog afgerond, niet banker's rounding.
         rounded: Math.floor(raw + 0.5),
         core: CORE_PATTERNS.some((pattern) => pattern.test(s.name)) && s.isCore,
-        count: own.length,
+        count: relevant.length,
       };
     })
     .filter((r) => r.count > 0 && Number.isFinite(r.raw));
@@ -239,7 +258,7 @@ export function examCheck(
   const status: ExamStatus = !hasData ? "geen-data" : balanceOk && averageRounded >= 6.4 ? "op-koers" : balanceOk ? "aandacht" : "gevaar";
   const label = status === "geen-data" ? "Nog geen cijfers" : status === "op-koers" ? "Ruim op koers" : status === "aandacht" ? "Aandachtspunt" : "Gevarenzone";
 
-  const examYear = EXAM_YEARS.has(level);
+  const examYear = isExamYear(level);
   const shortage = Math.max(0, deficitPoints - compensationPoints);
   const baseSummary = status === "geen-data"
     ? "Zodra echte cijfers uit je schoolportaal binnenkomen, verschijnt hier je slaag/zak-check."
@@ -277,9 +296,9 @@ export function examCheck(
  * Analytics & recordboek
  * ------------------------------------------------------------------------- */
 
-export function monthlyTrend(grades: Grade[], subjects: Subject[]) {
+export function monthlyTrend(grades: Grade[], subjects: Subject[], level?: EducationLevel) {
   const buckets = new Map<string, Grade[]>();
-  grades.forEach((g) => {
+  gradesForMainAverage(grades, level).forEach((g) => {
     const key = g.date.slice(0, 7);
     buckets.set(key, [...(buckets.get(key) ?? []), g]);
   });
@@ -292,12 +311,13 @@ export function monthlyTrend(grades: Grade[], subjects: Subject[]) {
     }));
 }
 
-export function profileAverages(grades: Grade[], subjects: Subject[]) {
+export function profileAverages(grades: Grade[], subjects: Subject[], level?: EducationLevel) {
   const groups: Record<string, string[]> = { Bèta: [], Talen: [], Maatschappij: [], Kern: [] };
+  const relevant = gradesForMainAverage(grades, level);
   subjects.forEach((s) => {
     const key =
       s.profile === "beta" ? "Bèta" : s.profile === "talen" ? "Talen" : s.profile === "maatschappij" ? "Maatschappij" : "Kern";
-    const avg = weightedAverage(grades.filter((g) => g.subjectId === s.id));
+    const avg = weightedAverage(relevant.filter((g) => g.subjectId === s.id));
     if (avg > 0) groups[key].push(String(round2(avg)));
   });
   return Object.entries(groups).map(([profile, values]) => ({
@@ -313,7 +333,7 @@ export interface GradeRecords {
   bestWeekday: string;
 }
 
-export function gradeRecords(grades: Grade[], subjects: Subject[]): GradeRecords {
+export function gradeRecords(grades: Grade[], subjects: Subject[], level?: EducationLevel): GradeRecords {
   const highest = grades.length
     ? grades.reduce((best, g) => (g.value > best.value ? g : best), grades[0])
     : null;
@@ -333,7 +353,7 @@ export function gradeRecords(grades: Grade[], subjects: Subject[]): GradeRecords
     .sort((a, b) => a.spread - b.spread)[0] ?? null;
   const weekdays = Array(7).fill(0) as number[];
   const counts = Array(7).fill(0) as number[];
-  grades.forEach((g) => {
+  gradesForMainAverage(grades, level).forEach((g) => {
     const day = (new Date(`${g.date}T12:00:00`).getDay() + 6) % 7;
     weekdays[day] += g.value;
     counts[day]++;
@@ -352,9 +372,9 @@ export function gradeRecords(grades: Grade[], subjects: Subject[]): GradeRecords
 }
 
 /** Impact van één nieuw cijfer op het vakgemiddelde (verschil in gemiddelde). */
-export function gradeImpact(grade: Grade, previousGrades: Grade[]): number {
-  const before = weightedAverage(previousGrades);
-  const after = weightedAverage([...previousGrades, grade]);
+export function gradeImpact(grade: Grade, previousGrades: Grade[], level?: EducationLevel): number {
+  const before = weightedAverage(gradesForMainAverage(previousGrades, level));
+  const after = weightedAverage(gradesForMainAverage([...previousGrades, grade], level));
   return round2(after - before);
 }
 

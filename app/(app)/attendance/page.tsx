@@ -10,7 +10,7 @@ import {
 import { useApp } from "@/app/providers";
 import { StatCard, ProgressRing, Pill } from "@/components/ui/Primitives";
 import { shortDate } from "@/lib/format";
-import { formatGrade, weightedAverage, monthlyTrend } from "@/lib/calculations/grades";
+import { formatGrade, weightedAverage, monthlyTrend, gradesForMainAverage, isExamYear } from "@/lib/calculations/grades";
 
 const TYPE_LABELS: Record<string, string> = {
   ziek: "Ziek", geoorloofd: "Geoorloofd", ongeoorloofd: "Ongeoorloofd", "te-laat": "Te laat", uitval: "Lesuitval",
@@ -33,8 +33,9 @@ export default function AttendancePage() {
   const missed = data.absences.filter((a) => a.type !== "uitval").reduce((s, a) => s + a.durationMinutes / 55, 0);
   const percentage = attended / (attended + missed) * 100;
   const pie = Object.entries(counts).filter(([, n]) => n > 0).map(([name, value]) => ({ name: TYPE_LABELS[name], value, color: TYPE_COLORS[name] }));
-  const trend = useMemo(() => monthlyTrend(data.grades, data.subjects), [data.grades, data.subjects]);
-  const overall = weightedAverage(data.grades);
+  const examYear = isExamYear(state.connection.level);
+  const trend = useMemo(() => monthlyTrend(data.grades, data.subjects, state.connection.level), [data.grades, data.subjects, state.connection.level]);
+  const overall = weightedAverage(gradesForMainAverage(data.grades, state.connection.level));
   const favorite = data.subjects.find((s) => s.id === data.stats.mostCancelledSubjectId);
 
   return (
@@ -116,7 +117,7 @@ export default function AttendancePage() {
             <div className="relative">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-accent"><Sparkles size={14} /> Schooljaar Wrapped</p>
               <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-900 dark:text-white sm:text-5xl">Wat een jaar, {state.connection.name.split(" ")[0]}.</h2>
-              <p className="mt-3 max-w-xl text-sm text-slate-600 dark:text-white/60">Je hebt {data.stats.lessonsAttended} lessen overleefd, {data.grades.length} cijfers verzameld en je staat gemiddeld op een {formatGrade(overall)}. Hier is je jaar in cijfers.</p>
+              <p className="mt-3 max-w-xl text-sm text-slate-600 dark:text-white/60">Je hebt {data.stats.lessonsAttended} lessen overleefd, {data.grades.length} cijfers verzameld en {examYear ? "je staat gemiddeld" : "je voortgang staat gemiddeld"} op een {formatGrade(overall)}. Hier is je jaar in cijfers.</p>
             </div>
           </motion.div>
 
@@ -131,7 +132,7 @@ export default function AttendancePage() {
             <div className="panel p-6">
               <Award size={22} className="mb-4 text-amber-400" />
               <p className="mono text-4xl font-black text-slate-900 dark:text-white">{formatGrade(overall)}</p>
-              <p className="mt-2 text-xs font-semibold text-slate-600 dark:text-white/65">Gemiddeld cijfer over het hele jaar</p>
+              <p className="mt-2 text-xs font-semibold text-slate-600 dark:text-white/65">{examYear ? "Gemiddeld cijfer" : "Voortgangsgemiddelde"} over het hele jaar</p>
               <p className="mt-3 text-[11px] text-slate-400">Dat is {overall >= 6 ? "boven" : "onder"} de grens van een 6,0. Je zit {state.connection.level.toUpperCase()}.</p>
             </div>
             <div className="panel p-6">

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { TrendingUp, TrendingDown, ArrowUpRight, PartyPopper, ChevronRight, Sparkles } from "lucide-react";
 import { useApp } from "@/app/providers";
-import { gradeImpact, formatGrade, weightedAverage } from "@/lib/calculations/grades";
+import { gradeImpact, formatGrade, weightedAverage, gradesForMainAverage, isSeGrade, isExamYear } from "@/lib/calculations/grades";
 import { shortDate } from "@/lib/format";
 import { Pill } from "@/components/ui/Primitives";
 import { useState } from "react";
 
 export function GradeImpactFeed() {
-  const { data } = useApp();
+  const { data, state } = useApp();
+  const level = state.connection.level;
   const [celebrated, setCelebrated] = useState<string[]>([]);
   const recent = [...data.grades].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
 
@@ -27,8 +28,9 @@ export function GradeImpactFeed() {
         {recent.map((g) => {
           const subject = data.subjects.find((s) => s.id === g.subjectId);
           const previous = data.grades.filter((x) => x.subjectId === g.subjectId && x.id !== g.id && new Date(x.date) < new Date(g.date));
-          const impact = gradeImpact(g, previous);
-          const avg = weightedAverage([...previous, g]);
+          const impact = gradeImpact(g, previous, level);
+          const avg = weightedAverage(gradesForMainAverage([...previous, g], level));
+          const isSeOnly = !isExamYear(level) && isSeGrade(g);
           const isParty = g.value >= 8 && !celebrated.includes(g.id);
           return (
             <motion.div key={g.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
@@ -55,9 +57,15 @@ export function GradeImpactFeed() {
                   <span className="mono sensitive text-lg font-bold text-slate-900 dark:text-white">{formatGrade(g.value)}</span>
                   {isParty && <PartyPopper size={15} className="text-amber-400" />}
                 </div>
-                <p className={`mono text-[11px] font-semibold ${impact >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                  {impact >= 0 ? <TrendingUp size={11} className="mr-0.5 inline" /> : <TrendingDown size={11} className="mr-0.5 inline" />}
-                  {impact >= 0 ? "+" : ""}{formatGrade(impact)} <span className="font-normal text-slate-400">→ {formatGrade(avg)} gem.</span>
+                <p className={`mono text-[11px] font-semibold ${isSeOnly ? "text-slate-400" : impact >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                  {isSeOnly ? (
+                    <span className="font-normal text-slate-400">SE · apart berekend</span>
+                  ) : (
+                    <>
+                      {impact >= 0 ? <TrendingUp size={11} className="mr-0.5 inline" /> : <TrendingDown size={11} className="mr-0.5 inline" />}
+                      {impact >= 0 ? "+" : ""}{formatGrade(impact)} <span className="font-normal text-slate-400">→ {formatGrade(avg)} gem.</span>
+                    </>
+                  )}
                 </p>
               </div>
               <Link href={`/grades?subject=${g.subjectId}`} className="ml-1 text-slate-300 opacity-0 transition group-hover:opacity-100 dark:text-white/30"><ArrowUpRight size={16} /></Link>

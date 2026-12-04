@@ -9,11 +9,11 @@ import { shortDate } from "@/lib/format";
 import { formatGrade } from "@/lib/calculations/grades";
 
 export function ImpactRadarWidget() {
-  const { appointments, data, now } = useApp();
+  const { appointments, data, now, state } = useApp();
   const homework = data.homework;
   const items = useMemo(
-    () => impactRadar(appointments, homework, data.grades, data.ptaColumns, data.subjects, now),
-    [appointments, homework, data.grades, data.ptaColumns, data.subjects, now]
+    () => impactRadar(appointments, homework, data.grades, data.ptaColumns, data.subjects, now, 21, state.connection.level),
+    [appointments, homework, data.grades, data.ptaColumns, data.subjects, now, state.connection.level]
   );
 
   return (

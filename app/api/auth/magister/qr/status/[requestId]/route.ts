@@ -25,6 +25,13 @@ export async function GET(_request: NextRequest, { params }: Params) {
   }
 
   if (session.status === "completed" && session.accessToken) {
+    // Afgeronde koppelingen zijn eenmalig uitleesbaar: de requestId mag niet
+    // achteraf nog eens tokens opleveren. Oude records lopen ook af.
+    if (Date.now() > session.createdAt + 15 * 60_000) {
+      await deleteQrSession(requestId);
+      return NextResponse.json({ status: "not_found" }, { status: 404, headers });
+    }
+    await deleteQrSession(requestId);
     return NextResponse.json({
       status: "completed",
       accessToken: session.accessToken,

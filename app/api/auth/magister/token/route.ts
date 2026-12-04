@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMagisterClientId } from "@/lib/api/magister";
+import { clientIp, withinLimit } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,9 @@ function expectedRedirectUri(request: NextRequest): string {
  * voor een geregistreerde webclient.
  */
 export async function POST(request: NextRequest) {
+  if (!withinLimit(`magister-token:${clientIp(request)}`, 30, 10 * 60_000)) {
+    return NextResponse.json({ message: "Te veel tokenvernieuwingen. Probeer het later opnieuw." }, { status: 429 });
+  }
   try {
     const body = await request.json() as {
       grant?: "code" | "refresh";

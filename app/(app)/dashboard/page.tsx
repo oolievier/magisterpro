@@ -21,7 +21,7 @@ import { ScratchpadWidget } from "@/components/dashboard/ScratchpadWidget";
 import { SleepInWidget } from "@/components/dashboard/SleepInWidget";
 import { WidgetWrapper } from "@/components/dashboard/WidgetWrapper";
 import { StatCard, Pill, ProgressBar } from "@/components/ui/Primitives";
-import { examCheck, weightedAverage, formatGrade } from "@/lib/calculations/grades";
+import { examCheck, weightedAverage, formatGrade, gradesForMainAverage, isExamYear } from "@/lib/calculations/grades";
 import { findFreeGaps, suggestForGap } from "@/lib/calculations/planner";
 import { WIDGET_BY_ID } from "@/lib/dashboard-widgets";
 import { timeLabel } from "@/lib/format";
@@ -31,7 +31,8 @@ export default function DashboardPage() {
   const { data, now, state, appointments, setDashboard } = useApp();
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const check = examCheck(data.subjects, data.grades, state.connection.level);
-  const overall = weightedAverage(data.grades);
+  const examYear = isExamYear(state.connection.level);
+  const overall = weightedAverage(gradesForMainAverage(data.grades, state.connection.level));
   const weekTraffic = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date(now); d.setDate(now.getDate() - now.getDay() + (i + 6) % 7 + ((i + 6) % 7 === 0 ? -7 : 0));
     const iso = d.toISOString().slice(0, 10);
@@ -50,8 +51,8 @@ export default function DashboardPage() {
 
   const statsWidget = (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard label="Algemeen gemiddelde" value={formatGrade(overall)} hint="Gewogen over alle toetsen" icon={GraduationCap} delay={0.02} sensitive />
-      <StatCard label="Slaagstatus" value={check.label} hint={check.hasData ? `${check.deficitPoints} tekort · ${check.compensationPoints} compensatie` : "wacht op echte cijfers"} icon={ShieldCheck}
+      <StatCard label={examYear ? "Algemeen gemiddelde" : "Voortgangsgemiddelde"} value={formatGrade(overall)} hint={examYear ? "SE en voortgang samen" : "SE staat apart"} icon={GraduationCap} delay={0.02} sensitive />
+      <StatCard label={examYear ? "Slaagstatus" : "Tussenstand"} value={check.label} hint={check.hasData ? `${check.deficitPoints} tekort · ${check.compensationPoints} compensatie` : "wacht op echte cijfers"} icon={ShieldCheck}
         tone={!check.hasData ? "accent" : check.status === "op-koers" ? "emerald" : check.status === "aandacht" ? "amber" : "rose"} delay={0.05} />
       <StatCard label="Studie-XP" value={`${studyMinutes}`} suffix="min" hint={`${Math.floor(studyMinutes / 120) + 1} level · ${new Set(state.focusSessions.map((f) => f.completedAt.slice(0, 10))).size} dagen streak`} icon={Flame} tone="amber" delay={0.08} />
       <StatCard label="Eerstvolgende les" value={appointments.find((a) => new Date(a.start) > now) ? timeLabel(appointments.find((a) => new Date(a.start) > now)!.start) : "—"} hint={`${appointments.filter((a) => a.start.slice(0, 10) === now.toISOString().slice(0, 10)).length} lessen vandaag`} icon={CalendarRange} tone="blue" delay={0.11} />

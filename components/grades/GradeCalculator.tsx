@@ -4,20 +4,22 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Calculator, Target, Sparkles, CheckCircle2, AlertTriangle, Plus } from "lucide-react";
 import { useApp } from "@/app/providers";
-import { whatIf, formatGrade, weightedAverage } from "@/lib/calculations/grades";
+import { whatIf, formatGrade, weightedAverage, gradesForMainAverage, isExamYear } from "@/lib/calculations/grades";
 import { Pill, ProgressBar } from "@/components/ui/Primitives";
 import { toast } from "@/components/ui/Toaster";
 
 export function GradeCalculator({ subjectId, onSubjectChange, onAddGrade }: {
   subjectId: string; onSubjectChange: (id: string) => void; onAddGrade: (value: number, weight: number) => void;
 }) {
-  const { data } = useApp();
+  const { data, state } = useApp();
   const [target, setTarget] = useState(6.5);
   const [weight, setWeight] = useState(2);
   const subject = data.subjects.find((s) => s.id === subjectId) ?? data.subjects[0];
   const grades = useMemo(() => data.grades.filter((g) => g.subjectId === subject.id), [data.grades, subject.id]);
-  const avg = weightedAverage(grades);
-  const result = whatIf(target, grades, weight);
+  const level = state.connection.level;
+  const examYear = isExamYear(level);
+  const avg = weightedAverage(gradesForMainAverage(grades, level));
+  const result = whatIf(target, grades, weight, level);
   const impossible = !result.achievable;
   const easy = result.required <= 6;
 
@@ -49,7 +51,7 @@ export function GradeCalculator({ subjectId, onSubjectChange, onAddGrade }: {
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-white/45">
-            Huidig gemiddelde <span className="mono font-bold text-slate-800 dark:text-white">{formatGrade(avg)}</span> over <span className="mono font-bold text-slate-800 dark:text-white">{grades.reduce((s, g) => s + g.weight, 0)}×</span> weging.
+            Huidig {examYear ? "gemiddelde" : "voortgangsgemiddelde"} <span className="mono font-bold text-slate-800 dark:text-white">{formatGrade(avg)}</span> over <span className="mono font-bold text-slate-800 dark:text-white">{gradesForMainAverage(grades, level).reduce((s, g) => s + g.weight, 0)}×</span> weging.
           </div>
         </div>
 

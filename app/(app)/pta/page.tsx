@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ClipboardCheck, RotateCcw, TrendingUp, LockKeyhole, CalendarClock, Award, ArrowRight, Filter } from "lucide-react";
 import { useApp } from "@/app/providers";
-import { subjectStats, weightedAverage, examCheck, formatGrade, round2 } from "@/lib/calculations/grades";
+import { subjectStats, weightedAverage, examCheck, formatGrade, round2, isExamYear, isSeGrade } from "@/lib/calculations/grades";
 import { ProgressBar, Pill, StatCard } from "@/components/ui/Primitives";
 import { shortDate } from "@/lib/format";
 import { SubjectBadge } from "@/components/ui/SubjectBadge";
@@ -26,27 +26,35 @@ export default function PtaPage() {
       );
   }, [data.ptaColumns, data.subjects, filter]);
 
-  const ptaStats = data.subjects.map((s) => ({ subject: s, stats: subjectStats(s.id, data.grades, data.ptaColumns) }));
+  const examYear = isExamYear(state.connection.level);
+  const ptaStats = data.subjects.map((s) => ({ subject: s, stats: subjectStats(s.id, data.grades, data.ptaColumns, state.connection.level) }));
   const overallProgress = data.ptaColumns.length ? data.ptaColumns.filter((c) => c.gradeId).length / data.ptaColumns.length * 100 : 0;
   const lockedWeight = data.ptaColumns.filter((c) => c.gradeId && !c.retakeable).reduce((s, c) => s + c.weight, 0);
   const check = examCheck(data.subjects, data.grades, state.connection.level);
 
   /** Herkansingsadviseur: bereken impact van een 8 op elk herkansbaar, laag PTA-onderdeel. */
-  const retakeAdvice = useMemo(() => data.ptaColumns
-    .filter((c) => c.retakeable && c.gradeId)
-    .map((c) => {
-      const grade = data.grades.find((g) => g.id === c.gradeId)!;
-      if (!grade || grade.value >= 7) return null;
-      const base = weightedAverage(data.grades.filter((g) => g.subjectId === c.subjectId));
-      const improved = weightedAverage(data.grades.map((g) => g.id === grade.id ? { ...g, value: 8 } : g).filter((g) => g.subjectId === c.subjectId));
-      return {
-        column: c, grade, before: base, after: improved,
-        gain: round2(improved - base),
-      };
-    })
-    .filter((x): x is NonNullable<typeof x> => Boolean(x) && x!.gain > 0)
-    .sort((a, b) => b.gain - a.gain)
-    .slice(0, 4), [data.ptaColumns, data.grades]);
+  const retakeAdvice = useMemo(() => {
+    // In een examenjaar telt het PTA-cijfer mee in het gecombineerde gemiddelde.
+    // Daarbuiten is er alleen een apart SE-gemiddelde.
+    const relevantGrades = isExamYear(state.connection.level)
+      ? data.grades
+      : data.grades.filter(isSeGrade);
+    return data.ptaColumns
+      .filter((c) => c.retakeable && c.gradeId)
+      .map((c) => {
+        const grade = data.grades.find((g) => g.id === c.gradeId)!;
+        if (!grade || grade.value >= 7) return null;
+        const base = weightedAverage(relevantGrades.filter((g) => g.subjectId === c.subjectId));
+        const improved = weightedAverage(relevantGrades.map((g) => g.id === grade.id ? { ...g, value: 8 } : g).filter((g) => g.subjectId === c.subjectId));
+        return {
+          column: c, grade, before: base, after: improved,
+          gain: round2(improved - base),
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x) && x!.gain > 0)
+      .sort((a, b) => b.gain - a.gain)
+      .slice(0, 4);
+  }, [data.ptaColumns, data.grades, state.connection.level]);
 
   const visibleColumns = showAll ? columns : columns.slice(0, 20);
 
@@ -59,7 +67,7 @@ export default function PtaPage() {
         <StatCard label="SE voortgang" value={Math.round(overallProgress)} suffix="%" hint={`${data.ptaColumns.filter((c) => c.gradeId).length} van ${data.ptaColumns.length} onderdelen`} icon={ClipboardCheck} />
         <StatCard label="Vaststaand gewicht" value={lockedWeight} suffix="×" hint="niet-herkansbaar behaald" icon={LockKeyhole} tone="blue" />
         <StatCard label="Herkansingen" value={data.ptaColumns.filter((c) => c.retakeable && c.gradeId && (data.grades.find((g) => g.id === c.gradeId)?.value ?? 6) < 6).length} hint="onderdelen onder een 6" icon={RotateCcw} tone="amber" />
-        <StatCard label="Slaagstatus" value={check.label} hint={check.hasData ? `${check.compensationPoints} compensatiepunten` : "wacht op echte cijfers"} icon={Award} tone={!check.hasData ? "accent" : check.status === "op-koers" ? "emerald" : check.status === "gevaar" ? "rose" : "amber"} />
+        <StatCard label={examYear ? "Slaagstatus" : "Tussenstand"} value={check.label} hint={check.hasData ? `${check.compensationPoints} compensatiepunten` : "wacht op echte cijfers"} icon={Award} tone={!check.hasData ? "accent" : check.status === "op-koers" ? "emerald" : check.status === "gevaar" ? "rose" : "amber"} />
       </div>
 
       <section>

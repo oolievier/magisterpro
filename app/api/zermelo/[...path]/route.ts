@@ -60,7 +60,7 @@ async function proxy(request: NextRequest, segments: string[]) {
     try { payload = text ? JSON.parse(text) : null; } catch { /* tekst doorgeven */ }
     return NextResponse.json(payload, {
       status: res.status,
-      headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
+      headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
     return NextResponse.json(

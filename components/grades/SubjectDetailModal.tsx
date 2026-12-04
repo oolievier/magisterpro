@@ -8,15 +8,19 @@ import {
 import { TrendingUp, Activity, ClipboardList, Trophy } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Pill, ProgressBar, StatCard } from "@/components/ui/Primitives";
-import { subjectStats, formatGrade, isSeGrade } from "@/lib/calculations/grades";
+import { subjectStats, formatGrade, isSeGrade, isExamYear } from "@/lib/calculations/grades";
 import { shortDate } from "@/lib/format";
 import { useApp } from "@/app/providers";
 
 export function SubjectDetailModal({ subjectId, onClose }: { subjectId: string | null; onClose: () => void }) {
-  const { data } = useApp();
+  const { data, state } = useApp();
   const subject = data.subjects.find((s) => s.id === subjectId);
-  const stats = useMemo(() => subject ? subjectStats(subject.id, data.grades, data.ptaColumns) : null, [subject, data.grades, data.ptaColumns]);
+  const stats = useMemo(
+    () => subject ? subjectStats(subject.id, data.grades, data.ptaColumns, state.connection.level) : null,
+    [subject, data.grades, data.ptaColumns, state.connection.level]
+  );
   if (!subject || !stats) return null;
+  const examYear = isExamYear(state.connection.level);
 
   const grades = data.grades.filter((g) => g.subjectId === subject.id).sort((a, b) => b.date.localeCompare(a.date));
   // SE's en gewone cijfers blijven twee aparte lijsten, ook al komen ze uit
@@ -60,22 +64,33 @@ export function SubjectDetailModal({ subjectId, onClose }: { subjectId: string |
   return (
     <Modal open={Boolean(subjectId)} onClose={onClose} title={`${subject.name} — cijferdossier`} subtitle={subject.description} wide>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Gemiddelde" value={formatGrade(stats.average)} hint={`${stats.count} cijfers · ${stats.totalWeight}× weging`} sensitive />
-        <StatCard label="Schoolexamen" value={formatGrade(stats.seAverage)} tone="blue" hint={`${seGrades.length} SE-cijfers`} sensitive />
-        <StatCard label="Voortgang" value={formatGrade(stats.progressAverage)} tone="emerald" hint={`${progressGrades.length} overige cijfers`} sensitive />
-        <StatCard label="PTA afgerond" value={Math.round(stats.ptaProgress)} suffix="%" tone="amber" hint="van het schoolexamen" />
+        {examYear ? (
+          <>
+            <StatCard label="Gemiddelde" value={formatGrade(stats.average)} hint={`${stats.count} cijfers · ${stats.totalWeight}× weging`} sensitive />
+            <StatCard label="Schoolexamen" value={formatGrade(stats.seAverage)} tone="blue" hint={`${stats.seCount} SE-cijfers`} sensitive />
+            <StatCard label="Voortgang" value={formatGrade(stats.progressAverage)} tone="emerald" hint={`${stats.progressCount} overige cijfers`} sensitive />
+            <StatCard label="PTA afgerond" value={Math.round(stats.ptaProgress)} suffix="%" tone="amber" hint="van het schoolexamen" />
+          </>
+        ) : (
+          <>
+            <StatCard label="Voortgang" value={formatGrade(stats.progressAverage)} tone="emerald" hint={`${stats.progressCount} cijfers · ${stats.totalWeight}× weging`} sensitive />
+            <StatCard label="Schoolexamen" value={formatGrade(stats.seAverage)} tone="blue" hint={`${stats.seCount} SE-cijfers, apart berekend`} sensitive />
+            <StatCard label="Totaal cijfers" value={stats.count} hint="SE en voortgang blijven gescheiden" />
+            <StatCard label="PTA afgerond" value={Math.round(stats.ptaProgress)} suffix="%" tone="amber" hint="van het schoolexamen" />
+          </>
+        )}
       </div>
 
       {stats.nextRoundGap > 0.001 && (
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] p-3 text-xs text-amber-600 dark:text-amber-300">
           <Trophy size={15} className="mt-0.5 shrink-0" />
-          <span>Nog <strong className="mono">{stats.nextRoundGap.toFixed(2)}</strong> tekort voor een {Math.ceil(stats.average * 2) / 2} — dat wordt op je rapport afgerond tot een <strong className="mono">{Math.round(Math.ceil(stats.average * 2) / 2)}</strong>!</span>
+          <span>Nog <strong className="mono">{stats.nextRoundGap.toFixed(2)}</strong> tekort voor een {Math.ceil(stats.average * 2) / 2} — {examYear ? "dat wordt op je rapport afgerond tot een" : "je voortgang komt daarmee op"} <strong className="mono">{Math.round(Math.ceil(stats.average * 2) / 2)}</strong>!</span>
         </div>
       )}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="panel p-4">
-          <p className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-white/80"><TrendingUp size={15} className="text-accent" /> Trendlijn van je gemiddelde</p>
+          <p className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-white/80"><TrendingUp size={15} className="text-accent" /> Trendlijn van je {examYear ? "gemiddelde" : "voortgang"}</p>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={stats.trend}>

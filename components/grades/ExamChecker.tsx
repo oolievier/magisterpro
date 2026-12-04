@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { ShieldCheck, AlertOctagon, Scale, Sigma, Lightbulb, CheckCircle2, XCircle, Info } from "lucide-react";
 import { useApp } from "@/app/providers";
-import { examCheck, formatGrade, deficitFor, compensationFor } from "@/lib/calculations/grades";
+import { examCheck, formatGrade, deficitFor, compensationFor, isExamYear } from "@/lib/calculations/grades";
 import { Pill, ProgressBar } from "@/components/ui/Primitives";
 import { SubjectBadge } from "@/components/ui/SubjectBadge";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import Link from "next/link";
 export function ExamChecker() {
   const { data, state } = useApp();
   const check = useMemo(() => examCheck(data.subjects, data.grades, state.connection.level), [data.subjects, data.grades, state.connection.level]);
+  const examYear = isExamYear(state.connection.level);
   const noData = !check.hasData;
   const tone = noData ? "slate" : check.status === "op-koers" ? "emerald" : check.status === "aandacht" ? "amber" : "rose";
 
@@ -28,13 +29,13 @@ export function ExamChecker() {
               {noData ? <Info size={26} /> : check.status === "gevaar" ? <AlertOctagon size={26} /> : <ShieldCheck size={26} />}
             </span>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-white/45">Officiële slaag/zak-check · {state.connection.level.toUpperCase()}</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-white/45">{examYear ? "Officiële slaag/zak-check" : "Tussenstand voortgang"} · {state.connection.level.toUpperCase()}</p>
               <h2 className={`mt-1 text-2xl font-bold tracking-tight ${noData ? "text-slate-500" : check.status === "op-koers" ? "text-emerald-500" : check.status === "aandacht" ? "text-amber-500" : "text-rose-400"}`}>{check.label}</h2>
               <p className="mt-1 max-w-xl text-xs text-slate-500 dark:text-white/50">{check.summary}</p>
             </div>
           </div>
           <div className="flex gap-5">
-            <div className="text-center"><p className="mono text-2xl font-bold text-slate-900 dark:text-white">{formatGrade(check.averageRounded)}</p><p className="text-[10px] text-slate-400">gem. eindcijfer</p></div>
+            <div className="text-center"><p className="mono text-2xl font-bold text-slate-900 dark:text-white">{formatGrade(check.averageRounded)}</p><p className="text-[10px] text-slate-400">{examYear ? "gem. eindcijfer" : "gem. voortgang"}</p></div>
             <div className="text-center"><p className="mono text-2xl font-bold text-rose-400">{noData ? "—" : check.deficitPoints}</p><p className="text-[10px] text-slate-400">tekortpunten</p></div>
             <div className="text-center"><p className="mono text-2xl font-bold text-emerald-400">{noData ? "—" : check.compensationPoints}</p><p className="text-[10px] text-slate-400">compensatie</p></div>
           </div>
@@ -94,7 +95,7 @@ export function ExamChecker() {
           <p className="mb-4 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-white/80"><Lightbulb size={15} className="text-amber-400" /> Rendement-tips</p>
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 p-3 dark:border-white/[0.08]">
             <Sigma size={16} className="text-accent" />
-            <div className="flex-1"><p className="text-[11px] text-slate-500 dark:text-white/45">Gemiddelde afgeronde eindcijfers</p><p className="mono text-sm font-bold text-slate-800 dark:text-white">{formatGrade(check.averageRounded)} / 6,0</p></div>
+            <div className="flex-1"><p className="text-[11px] text-slate-500 dark:text-white/45">{examYear ? "Gemiddelde afgeronde eindcijfers" : "Gemiddelde afgeronde voortgangscijfers"}</p><p className="mono text-sm font-bold text-slate-800 dark:text-white">{formatGrade(check.averageRounded)} / 6,0</p></div>
             <Pill tone={noData ? "accent" : check.averageOk ? "green" : "red"}>{noData ? "geen data" : check.averageOk ? "voldaan" : "tekort"}</Pill>
           </div>
           {noData ? <p className="py-4 text-center text-xs text-slate-400">Er zijn nog geen echte cijfers om tips uit af te leiden.</p> : check.tips.length === 0 ? <p className="py-4 text-center text-xs text-slate-400">Geen directe aandachtspunten. Ga zo door!</p> : (
@@ -115,7 +116,7 @@ export function ExamChecker() {
       </div>
 
       <div className="panel overflow-hidden">
-        <div className="border-b border-slate-200 px-5 py-3 dark:border-white/[0.08]"><p className="text-xs font-bold text-slate-700 dark:text-white/80">Alle eindcijfers (afgerond)</p></div>
+        <div className="border-b border-slate-200 px-5 py-3 dark:border-white/[0.08]"><p className="text-xs font-bold text-slate-700 dark:text-white/80">{examYear ? "Alle eindcijfers (afgerond)" : "Alle voortgangscijfers (afgerond)"}</p></div>
         <div className="grid grid-cols-2 gap-px bg-slate-200 dark:bg-white/[0.06] sm:grid-cols-3 lg:grid-cols-5">
           {check.roundedGrades.map((r) => {
             const s = data.subjects.find((x) => x.id === r.subjectId)!;

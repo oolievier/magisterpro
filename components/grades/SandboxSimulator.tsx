@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FlaskConical, Plus, RotateCcw, Trash2, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
 import { useApp } from "@/app/providers";
-import { weightedAverage, examCheck, formatGrade, round2 } from "@/lib/calculations/grades";
+import { weightedAverage, examCheck, formatGrade, round2, gradesForMainAverage, isExamYear } from "@/lib/calculations/grades";
 import { Pill } from "@/components/ui/Primitives";
 import { toast } from "@/components/ui/Toaster";
 
@@ -16,14 +16,26 @@ export function SandboxSimulator() {
   const [label, setLabel] = useState("Fictieve toets");
 
   const realCheck = useMemo(() => examCheck(data.subjects, data.grades.filter((g) => !g.fake), state.connection.level), [data.subjects, data.grades, state.connection.level]);
-  const simCheck = useMemo(() => examCheck(data.subjects, data.grades, state.connection.level), [data.subjects, data.grades, state.connection.level]);
+  const simCheck = useMemo(() => examCheck(
+    data.subjects,
+    data.grades.map((g) => g.fake ? { ...g, type: "SO" as const } : g),
+    state.connection.level
+  ), [data.subjects, data.grades, state.connection.level]);
   const fakes = state.fakeGrades;
-  const realAvg = weightedAverage(data.grades.filter((g) => !g.fake));
-  const simAvg = weightedAverage(data.grades);
+  const level = state.connection.level;
+  const examYear = isExamYear(level);
+  // Sandboxcijfers zijn hypothetische toetsen: ze moeten ook buiten een
+  // examenjaar effect hebben, ook al krijgen ze type PTA mee.
+  const mainGrades = (items: typeof data.grades) =>
+    examYear
+      ? items
+      : [...gradesForMainAverage(items.filter((g) => !g.fake), level), ...items.filter((g) => g.fake)];
+  const realAvg = weightedAverage(mainGrades(data.grades.filter((g) => !g.fake)));
+  const simAvg = weightedAverage(mainGrades(data.grades));
 
   const deltas = data.subjects.map((s) => {
-    const real = weightedAverage(data.grades.filter((g) => g.subjectId === s.id && !g.fake));
-    const sim = weightedAverage(data.grades.filter((g) => g.subjectId === s.id));
+    const real = weightedAverage(mainGrades(data.grades.filter((g) => g.subjectId === s.id && !g.fake)));
+    const sim = weightedAverage(mainGrades(data.grades.filter((g) => g.subjectId === s.id)));
     return { subject: s, real, sim, delta: round2(sim - real) };
   }).filter((d) => Math.abs(d.delta) > 0.001);
 
@@ -80,7 +92,7 @@ export function SandboxSimulator() {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl border border-slate-200 p-4 dark:border-white/[0.08]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Echt gemiddelde</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Echt {examYear ? "gemiddelde" : "voortgangsgemiddelde"}</p>
               <p className="mono mt-2 text-3xl font-bold text-slate-500 dark:text-white/50">{formatGrade(realAvg)}</p>
             </div>
             <div className="rounded-2xl border border-accent/25 bg-accent/[0.05] p-4">

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   LayoutDashboard, GraduationCap, CalendarDays, ClipboardCheck, ListTodo,
-  BookOpenText, MessageSquareText, ShieldCheck, Settings2, PanelLeftClose,
+  BookOpenCheck, BookOpenText, MessageSquareText, ShieldCheck, Settings2, PanelLeftClose,
   PanelLeftOpen, Zap, ChevronDown, Radio,
 } from "lucide-react";
 import { useApp } from "@/app/providers";
@@ -16,6 +16,7 @@ export const NAV = [
   { href: "/schedule", label: "Super-Rooster", short: "Rooster", icon: CalendarDays },
   { href: "/pta", label: "PTA & Examenkluis", short: "PTA", icon: ClipboardCheck },
   { href: "/planner", label: "Toets- & Huiswerkplanner", short: "Planner", icon: ListTodo },
+  { href: "/study", label: "Leerplan & Toetsen", short: "Leren", icon: BookOpenCheck },
   { href: "/elo", label: "Studiewijzer & ELO", short: "ELO", icon: BookOpenText },
   { href: "/messages", label: "Berichten & Gids", short: "Berichten", icon: MessageSquareText },
   { href: "/attendance", label: "Aanwezigheid", short: "Aanwezigheid", icon: ShieldCheck },

@@ -6,8 +6,9 @@ import type {
   Subject,
   Teacher,
   ChoiceOption,
+  EducationLevel,
 } from "@/lib/types";
-import { weightedAverage, round1 } from "@/lib/calculations/grades";
+import { weightedAverage, round1, gradesForMainAverage } from "@/lib/calculations/grades";
 
 /* ===========================================================================
  * Rooster- en planningslogica
@@ -73,11 +74,11 @@ export function suggestForGap(
   homework: Homework[],
   grades: Grade[],
   subjects: Subject[],
-  level: string
+  level: EducationLevel
 ): GapSuggestion {
   const open = homework.filter((h) => h.status !== "done");
   const scored = open.map((h) => {
-    const avg = weightedAverage(grades.filter((g) => g.subjectId === h.subjectId));
+    const avg = weightedAverage(gradesForMainAverage(grades.filter((g) => g.subjectId === h.subjectId), level));
     const urgent = Math.max(0, 5 - Math.ceil((new Date(h.due).getTime() - Date.now()) / 86400000));
     return { h, score: urgent * 3 + Math.max(0, 6.5 - avg) * 2 + (level.includes("vwo") ? 0.4 : 0) };
   });
@@ -94,7 +95,7 @@ export function suggestForGap(
   const subject = subjects.find((s) => s.id === best.h.subjectId);
   return {
     title: best.h.title,
-    reason: `${gap.minutes} min vrij tussen uur ${gap.before} en ${gap.after} — ideaal om ${subject?.name ?? "je taak"} af te maken${weightedAverage(grades.filter((g) => g.subjectId === best.h.subjectId)) < 6 ? " (je staat er onder de 6 voor)" : ""}.`,
+    reason: `${gap.minutes} min vrij tussen uur ${gap.before} en ${gap.after} — ideaal om ${subject?.name ?? "je taak"} af te maken${weightedAverage(gradesForMainAverage(grades.filter((g) => g.subjectId === best.h.subjectId), level)) < 6 ? " (je staat er onder de 6 voor)" : ""}.`,
     subjectId: best.h.subjectId,
     taskId: best.h.id,
     minutes,

@@ -5,10 +5,12 @@ import { emptyAppData, fetchLiveData } from "@/lib/api/live-data";
 import { isSummaryGrade } from "@/lib/calculations/grades";
 import { toast } from "@/components/ui/Toaster";
 import { publishCalendarFeed } from "@/lib/calendar";
+import { sendWebhookMessage } from "@/lib/webhook-client";
 import type {
   AppData, PersistedState, AccentName, ThemeName, HomeworkStatus, EloStatus,
   Grade, GradeOverride, PtaColumn, ChoiceGroup, Message, BlockedSlot, Appointment,
   DashboardWidgetId, DashboardPrefs, EffortLevel, QuarantinedGrade,
+  PlannedStudySession, StudySessionDraft,
 } from "@/lib/types";
 
 const DEFAULT_WIDGETS: DashboardWidgetId[] = [
@@ -56,17 +58,16 @@ function friendlyLiveError(message: string, zermeloOnly = false, magisterExtensi
   return message;
 }
 
-/** Verstuurt een cijfermelding via de serverproxy (alleen toegestane hosts). */
-async function sendGradeNotification(url: string, title: string, message: string): Promise<void> {
-  const res = await fetch("/api/webhooks/grade", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, title, message }),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null) as { error?: string } | null;
-    throw new Error(body?.error ?? "Webhook versturen mislukt.");
-  }
+/** Verstuurt een melding via de serverproxy (URL server-side geregistreerd). */
+async function sendWebhookNotification(url: string, title: string, message: string): Promise<void> {
+  await sendWebhookMessage(url, title, message);
+}
+
+/** Korte, Nederlandse weergave van een lesmoment voor in een melding. */
+function lessonMoment(iso: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return "";
+  return `${date.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}, ${date.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 const defaultConnection: PersistedState["connection"] = {
@@ -103,6 +104,7 @@ const defaultState: PersistedState = {
   eloStatus: {},
   blockedSlots: [],
   focusSessions: [],
+  studySessions: [],
   completedChores: [],
   fakeGrades: [],
   gradeOverrides: {},
@@ -121,6 +123,7 @@ const defaultState: PersistedState = {
   webhook: { url: "", enabled: false, quarantine: true },
   gradeQueue: [],
   sentGradeIds: [],
+  sentCancellationIds: [],
   privacyMode: false,
   alarm: { wakeMinutes: 30, travelMinutes: 10, schoolAddress: "" },
   errandLocation: "",
@@ -162,6 +165,10 @@ interface AppContextValue {
   addBlockedSlot: (slot: BlockedSlot) => void;
   removeBlockedSlot: (id: string) => void;
   addFocusSession: (minutes: number, subjectId?: string, taskId?: string) => void;
+  addStudySession: (session: StudySessionDraft) => void;
+  setStudySessions: (sessions: PlannedStudySession[]) => void;
+  toggleStudySession: (id: string) => void;
+  removeStudySession: (id: string) => void;
   addFakeGrade: (grade: Grade) => void;
   removeFakeGrade: (id: string) => void;
   clearFakeGrades: () => void;
@@ -252,6 +259,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     next.webhook = { ...defaultState.webhook, ...(next.webhook ?? {}) };
     next.alarm = { ...defaultState.alarm, ...(next.alarm ?? {}) };
     next.effortTags ??= {};
+    next.studySessions ??= [];
     next.subjectSupplies ??= {};
     next.packingChecked ??= {};
     next.packingExtras ??= {};
@@ -607,7 +615,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         });
         return;
       }
-      void sendGradeNotification(state.webhook.url, "Nieuw cijfer · MagisterPro", `${subjectName(g.subjectId)}: ${g.label} = ${g.value}`)
+      void sendWebhookNotification(state.webhook.url, "Nieuw cijfer · MagisterPro", `${subjectName(g.subjectId)}: ${g.label} = ${g.value}`)
         .then(() => setState((s) => ({ ...s, sentGradeIds: [...new Set([...s.sentGradeIds, g.id])] })))
         .catch(() => toast("Cijfermelding niet verstuurd", "warning", "Controleer de webhook-URL bij Instellingen."));
     });
@@ -616,6 +624,34 @@ export function Providers({ children }: { children: React.ReactNode }) {
       toast("Onvoldoende in wachtrij", "warning", `${queued.length} cijfer${queued.length === 1 ? "" : "s"} wacht op vrijgave bij Instellingen.`);
     }
   }, [mounted, gradeSignal, state.webhook.enabled, state.webhook.url, state.webhook.quarantine, state.sentGradeIds, data.grades, data.subjects]);
+
+  /** Nieuwe lesuitval gaat naar dezelfde webhook als de cijfermeldingen. */
+  const notifiedCancellations = useRef<Set<string>>(new Set());
+  const cancellationSignal = appointments.filter((a) => a.cancelled).map((a) => a.id).join("|");
+  useEffect(() => {
+    if (!mounted || !state.webhook.enabled || !state.webhook.url) return;
+    const now = Date.now();
+    const future = appointments
+      .filter((a) => a.cancelled && new Date(a.end).getTime() > now)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    const fresh = future
+      .filter((a) => !notifiedCancellations.current.has(a.id) && !state.sentCancellationIds.includes(a.id))
+      .slice(0, 5);
+    if (!fresh.length) return;
+    // Ook de rest van deze sync als gezien markeren: hooguit vijf berichten
+    // per sync, en bij een volgende sync alleen echt nieuwe uitval.
+    future.forEach((a) => notifiedCancellations.current.add(a.id));
+    fresh.forEach((a) => {
+      const when = lessonMoment(a.start);
+      const body = `${a.title}${when ? ` · ${when}` : ""}${a.location ? ` · ${a.location}` : ""}`;
+      void sendWebhookNotification(state.webhook.url, "Les uitgevallen · MagisterPro", body)
+        .then(() => setState((s) => ({
+          ...s,
+          sentCancellationIds: [...new Set([...s.sentCancellationIds, a.id])],
+        })))
+        .catch(() => toast("Uitvalmelding niet verstuurd", "warning", "Controleer de webhook-URL bij Instellingen."));
+    });
+  }, [mounted, cancellationSignal, state.webhook.enabled, state.webhook.url, state.sentCancellationIds, appointments]);
 
   const saveZermeloKey = useCallback(() => {
     const c = connectionRef.current;
@@ -661,10 +697,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       ...s,
       enrollments: {}, homework: {}, subtasks: {}, extraSubtasks: {}, homeworkNotes: {},
       customHomework: [], messages: [], sentMessages: [], notes: {}, eloStatus: {},
-      blockedSlots: [], focusSessions: [], completedChores: [], fakeGrades: [], gradeOverrides: {}, seenIds: [],
+      blockedSlots: [], focusSessions: [], studySessions: [], completedChores: [], fakeGrades: [], gradeOverrides: {}, seenIds: [],
       subjectColors: {}, homeworkCompletedAt: {}, hiddenHomeworkIds: [],
       effortTags: {}, subjectSupplies: {}, packingChecked: {}, packingExtras: {},
-      scratchpad: "", gradeQueue: [], sentGradeIds: [], errandLocation: "",
+      scratchpad: "", gradeQueue: [], sentGradeIds: [], sentCancellationIds: [], errandLocation: "",
     }));
   }, []);
 
@@ -709,6 +745,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
     removeBlockedSlot: (id) => patch({ blockedSlots: state.blockedSlots.filter((b) => b.id !== id) }),
     addFocusSession: (minutes, subjectId, taskId) =>
       patch({ focusSessions: [...state.focusSessions, { id: `f${Date.now()}`, minutes, subjectId, taskId, completedAt: new Date().toISOString() }] }),
+    addStudySession: (session) => patch({
+      studySessions: [...state.studySessions, {
+        ...session,
+        id: `ss-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        done: false,
+        createdAt: new Date().toISOString(),
+      }],
+    }),
+    setStudySessions: (studySessions) => patch({ studySessions }),
+    toggleStudySession: (id) => patch({
+      studySessions: state.studySessions.map((s) => s.id === id ? { ...s, done: !s.done } : s),
+    }),
+    removeStudySession: (id) => patch({ studySessions: state.studySessions.filter((s) => s.id !== id) }),
     addFakeGrade: (grade) => patch({ fakeGrades: [...state.fakeGrades, { ...grade, id: `fake-${Date.now()}`, fake: true }] }),
     removeFakeGrade: (id) => patch({ fakeGrades: state.fakeGrades.filter((g) => g.id !== id) }),
     clearFakeGrades: () => patch({ fakeGrades: [] }),
@@ -769,7 +818,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       const item = state.gradeQueue.find((q) => q.id === id);
       if (!item || !state.webhook.url) return;
       try {
-        await sendGradeNotification(state.webhook.url, "Cijfer vrijgegeven · MagisterPro", `${item.subject}: ${item.label} = ${item.value}`);
+        await sendWebhookNotification(state.webhook.url, "Cijfer vrijgegeven · MagisterPro", `${item.subject}: ${item.label} = ${item.value}`);
         setState((s) => ({
           ...s,
           gradeQueue: s.gradeQueue.filter((q) => q.id !== id),

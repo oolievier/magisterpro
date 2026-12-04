@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Calculator, FlaskConical, ShieldCheck, BarChart3, LayoutGrid, ChevronRight, TrendingUp, TrendingDown, ScanSearch, Eye, EyeOff, Brain } from "lucide-react";
 import { useApp } from "@/app/providers";
-import { subjectStats, examCheck, formatGrade } from "@/lib/calculations/grades";
+import { subjectStats, examCheck, formatGrade, isExamYear } from "@/lib/calculations/grades";
 import { SubjectDetailModal } from "@/components/grades/SubjectDetailModal";
 import { GradeCalculator } from "@/components/grades/GradeCalculator";
 import { SandboxSimulator } from "@/components/grades/SandboxSimulator";
@@ -55,6 +55,7 @@ function GradesView() {
     router.replace(`/grades${id === "overview" ? "" : `?tab=${id}`}`, { scroll: false });
   };
   const check = useMemo(() => examCheck(data.subjects, data.grades, state.connection.level), [data.subjects, data.grades, state.connection.level]);
+  const examYear = isExamYear(state.connection.level);
 
   return (
     <div className="space-y-6">
@@ -64,7 +65,7 @@ function GradesView() {
           <div><h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">Cijferstudio & Slaag-simulator</h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-white/45">Elk cijfer, elke weging, elk scenario — tot op de komma.</p></div>
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 dark:border-white/10">
-            <span className="text-[11px] text-slate-400">Slaagstatus</span><Pill tone={check.status === "op-koers" ? "green" : check.status === "aandacht" ? "amber" : check.status === "gevaar" ? "red" : "neutral"}>{check.label}</Pill>
+            <span className="text-[11px] text-slate-400">{examYear ? "Slaagstatus" : "Tussenstand"}</span><Pill tone={check.status === "op-koers" ? "green" : check.status === "aandacht" ? "amber" : check.status === "gevaar" ? "red" : "neutral"}>{check.label}</Pill>
           </div>
         </div>
       </div>
@@ -91,27 +92,35 @@ function GradesView() {
         )}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visibleSubjects.map((subject, i) => {
-            const stats = subjectStats(subject.id, data.grades, data.ptaColumns);
+            const stats = subjectStats(subject.id, data.grades, data.ptaColumns, state.connection.level);
             const delta = stats.trend.length > 1 ? stats.trend[stats.trend.length - 1].value - stats.trend[0].value : 0;
+            const hasProgress = Number.isFinite(stats.progressAverage);
+            const primary = examYear ? stats.average : hasProgress ? stats.progressAverage : stats.seAverage;
             return (
               <motion.button key={subject.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.035 }} onClick={() => setDetailId(subject.id)}
                 className="panel group p-4 text-left transition hover:-translate-y-0.5 hover:border-accent/30">
                 <div className="mb-4 flex items-start justify-between">
                   <div className="flex items-center gap-2.5">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl text-xs font-bold text-white" style={{ background: subject.color }}>{subject.code}</span>
-                    <div><p className="text-sm font-bold text-slate-900 dark:text-white">{subject.name}</p><p className="text-[10px] text-slate-400">{stats.count} cijfers · {subject.profile === "beta" ? "Bèta" : subject.profile === "talen" ? "Talen" : subject.profile === "maatschappij" ? "Maatschappij" : "Kern"}</p></div>
+                    <div><p className="text-sm font-bold text-slate-900 dark:text-white">{subject.name}</p><p className="text-[10px] text-slate-400">{examYear ? stats.count : stats.progressCount} cijfers · {subject.profile === "beta" ? "Bèta" : subject.profile === "talen" ? "Talen" : subject.profile === "maatschappij" ? "Maatschappij" : "Kern"}</p></div>
                   </div>
                   <ChevronRight size={16} className="text-slate-300 transition group-hover:translate-x-1 group-hover:text-accent dark:text-white/20" />
                 </div>
                 <div className="flex items-end justify-between">
-                  <div><p className="mono sensitive text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{formatGrade(stats.average)}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-400">afgerond: <span className="mono font-bold text-slate-600 dark:text-white/70">{formatGrade(stats.rounded)}</span></p></div>
+                  <div><p className="mono sensitive text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{formatGrade(primary)}</p>
+                    <p className="mt-0.5 text-[10px] text-slate-400">
+                      {examYear
+                        ? <>afgerond: <span className="mono font-bold text-slate-600 dark:text-white/70">{formatGrade(stats.rounded)}</span></>
+                        : hasProgress
+                          ? <>voortgang · SE: <span className="mono font-bold text-slate-600 dark:text-white/70">{formatGrade(stats.seAverage)}</span></>
+                          : <>SE · nog geen voortgangscijfers</>}
+                    </p></div>
                   <span className={`mono flex items-center gap-1 text-xs font-bold ${delta >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                     {delta >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}{delta >= 0 ? "+" : ""}{formatGrade(delta)}
                   </span>
                 </div>
                 <div className="mt-4"><ProgressBar value={stats.ptaProgress} color={subject.color} height={5} label="Schoolexamen afgerond" /></div>
-                {stats.nextRoundGap > 0.001 && <p className="mt-3 text-[10px] text-amber-500">Nog {stats.nextRoundGap.toFixed(2)} voor afronding naar {Math.round(Math.ceil(stats.average * 2) / 2)}</p>}
+                {stats.nextRoundGap > 0.001 && <p className="mt-3 text-[10px] text-amber-500">Nog {stats.nextRoundGap.toFixed(2)} voor afronding naar {Math.round(Math.ceil(stats.average * 2) / 2)}{examYear ? "" : " (voortgang)"}</p>}
               </motion.button>
             );
           })}

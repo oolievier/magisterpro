@@ -4,9 +4,9 @@
  * er worden geen voorbeeldgegevens verzonnen.
  * ========================================================================= */
 
-import type { Absence, Appointment, Grade, Homework, PtaColumn, Subject } from "@/lib/types";
+import type { Absence, Appointment, EducationLevel, Grade, Homework, PtaColumn, Subject } from "@/lib/types";
 import type { TimeGap } from "@/lib/calculations/planner";
-import { weightedAverage } from "@/lib/calculations/grades";
+import { weightedAverage, gradesForMainAverage } from "@/lib/calculations/grades";
 
 export const dayISO = (date: Date): string => {
   const y = date.getFullYear();
@@ -257,7 +257,8 @@ export function impactRadar(
   ptaColumns: PtaColumn[],
   subjects: Subject[],
   now: Date,
-  days = 21
+  days = 21,
+  level?: EducationLevel
 ): ImpactItem[] {
   const until = now.getTime() + days * 86_400_000;
   const upcoming = [
@@ -269,13 +270,14 @@ export function impactRadar(
   const name = (id?: string) => subjects.find((s) => s.id === id)?.name ?? "Onbekend vak";
   return upcoming.map((item) => {
     const subjectGrades = grades.filter((g) => g.subjectId === item.subjectId && !g.fake);
+    const relevantGrades = gradesForMainAverage(subjectGrades, level);
     const column = ptaColumns.find((c) => c.subjectId === item.subjectId);
     const weight = column?.weight || subjectGrades[subjectGrades.length - 1]?.weight || 1;
-    const current = weightedAverage(subjectGrades);
+    const current = weightedAverage(relevantGrades);
     const estimated = !Number.isFinite(current) || current <= 0;
     const average = estimated ? 6 : current;
-    const sum = subjectGrades.reduce((s, g) => s + g.value * g.weight, 0);
-    const totalWeight = subjectGrades.reduce((s, g) => s + g.weight, 0);
+    const sum = relevantGrades.reduce((s, g) => s + g.value * g.weight, 0);
+    const totalWeight = relevantGrades.reduce((s, g) => s + g.weight, 0);
     const simulate = (value: number) => (sum + value * weight) / (totalWeight + weight);
     const afterFive = estimated ? 5 : simulate(5);
     const afterEight = estimated ? 8 : simulate(8);

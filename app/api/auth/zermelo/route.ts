@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientIp, withinLimit } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Zet de 12-cijferige Zermelo-koppelingscode om voor een access_token. */
 export async function POST(request: NextRequest) {
+  if (!withinLimit(`zermelo-exchange:${clientIp(request)}`, 10, 10 * 60_000)) {
+    return NextResponse.json({ message: "Te veel koppelpogingen. Probeer het later opnieuw." }, { status: 429 });
+  }
   try {
     const body = await request.json() as { school?: string; code?: string };
     const school = String(body.school ?? "")

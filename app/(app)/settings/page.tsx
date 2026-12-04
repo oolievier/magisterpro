@@ -18,6 +18,7 @@ import {
 import { toast } from "@/components/ui/Toaster";
 import { requestLessonNotificationPermission } from "@/lib/native/notifications";
 import { alarmSyncUrl, publishAlarmSync } from "@/lib/alarm-sync";
+import { sendWebhookMessage } from "@/lib/webhook-client";
 import { Pill } from "@/components/ui/Primitives";
 import type { EducationLevel, AccentName, ThemeName } from "@/lib/types";
 
@@ -35,6 +36,7 @@ const START_ROUTES: { href: string; label: string }[] = [
   { href: "/schedule", label: "Rooster" },
   { href: "/grades", label: "Cijfers" },
   { href: "/planner", label: "Planner" },
+  { href: "/study", label: "Leren" },
   { href: "/pta", label: "PTA" },
   { href: "/elo", label: "ELO" },
   { href: "/messages", label: "Berichten" },
@@ -178,14 +180,14 @@ export default function SettingsPage() {
     if (!state.webhook.url) return;
     setTestBusy(true);
     try {
-      const res = await fetch("/api/webhooks/grade", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: state.webhook.url, title: "Testmelding · MagisterPro", message: "Je webhook werkt. Vanaf nu verschijnen nieuwe cijfers hier." }),
-      });
-      const body = await res.json().catch(() => null) as { error?: string } | null;
-      toast(res.ok ? "Testmelding verstuurd" : "Testmelding mislukt", res.ok ? "success" : "warning", body?.error);
-    } catch {
-      toast("Testmelding mislukt", "warning", "Controleer je verbinding en webhook-URL.");
+      await sendWebhookMessage(
+        state.webhook.url,
+        "Testmelding · MagisterPro",
+        "Je webhook werkt. Vanaf nu verschijnen nieuwe cijfers en lesuitval hier."
+      );
+      toast("Testmelding verstuurd", "success");
+    } catch (error) {
+      toast("Testmelding mislukt", "warning", error instanceof Error ? error.message : "Je webhook is niet bereikbaar.");
     }
     setTestBusy(false);
   };
@@ -421,7 +423,7 @@ export default function SettingsPage() {
           <button onClick={() => void enableNotifications()} className="btn-secondary"><BellRing size={13} /> Meldingen inschakelen</button>
         </div>
         <p className="text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
-          In de Android-app gebruikt dit echte systeemmeldingen. In de browser werkt het als je webmeldingen hebt toegestaan; anders verschijnt er een melding in de app zelf.
+          In de Android-app gebruikt dit echte systeemmeldingen. In de browser werkt het als je webmeldingen hebt toegestaan; anders verschijnt er een melding in de app zelf. Staat er hierboven een webhook aan, dan gaat nieuwe uitval ook naar Discord of WhatsApp.
         </p>
       </section>
 
@@ -429,8 +431,8 @@ export default function SettingsPage() {
         <div className="mb-4 flex items-center gap-2.5">
           <span className="rounded-xl bg-emerald-500/12 p-2 text-emerald-400"><Send size={17} /></span>
           <div>
-            <h2 className="section-title">Cijfermeldingen & automatisering</h2>
-            <p className="text-xs text-slate-500 dark:text-white/45">Stuur nieuwe cijfers naar een Discord- of WhatsApp-webhook, met quarantaine voor onvoldoendes.</p>
+            <h2 className="section-title">Cijfer- en uitvalmeldingen</h2>
+            <p className="text-xs text-slate-500 dark:text-white/45">Stuur nieuwe cijfers én lesuitval naar een Discord- of WhatsApp-webhook, met quarantaine voor onvoldoendes.</p>
           </div>
         </div>
         <div className="space-y-3">
@@ -453,7 +455,7 @@ export default function SettingsPage() {
             </button>
           </div>
           <p className="text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
-            Nieuwe cijfers worden eenmalig verstuurd. Cijfers onder de 5,5 blijven in de wachtrij totdat je ze hier vrijgeeft. De URL wordt alleen op dit apparaat bewaard; de server verstuurt de melding en accepteert geen lokale of http-adressen.
+            Nieuwe cijfers en nieuwe lesuitval worden eenmalig verstuurd. Cijfers onder de 5,5 blijven in de wachtrij totdat je ze hier vrijgeeft. De URL wordt alleen op dit apparaat bewaard; de server verstuurt de melding en accepteert geen lokale of http-adressen.
           </p>
           {state.gradeQueue.length > 0 && (
             <div className="space-y-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.05] p-3">

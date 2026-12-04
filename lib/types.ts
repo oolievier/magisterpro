@@ -227,6 +227,27 @@ export interface FocusSession {
   completedAt: string;
 }
 
+/** Een leerblok dat aan een echte toets uit het rooster is gekoppeld. */
+export interface StudySessionDraft {
+  testId?: string;
+  subjectId: string;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:mm */
+  start: string;
+  /** HH:mm */
+  end: string;
+  minutes: number;
+  source: "auto" | "self";
+}
+
+export interface PlannedStudySession extends StudySessionDraft {
+  id: string;
+  done: boolean;
+  createdAt: string;
+}
+
 export interface SchoolYearStats {
   lessonsAttended: number;
   lessonsCancelled: number;
@@ -317,6 +338,8 @@ export interface PersistedState {
   eloStatus: Record<string, EloStatus>;
   blockedSlots: BlockedSlot[];
   focusSessions: FocusSession[];
+  /** Door de leerling bewaarde leerblokken voor aankomende toetsen. */
+  studySessions: PlannedStudySession[];
   completedChores: string[];
   fakeGrades: Grade[];
   seenIds: string[];
@@ -348,6 +371,8 @@ export interface PersistedState {
   gradeQueue: QuarantinedGrade[];
   /** Cijfers waarvoor al een webhook is verstuurd. */
   sentGradeIds: string[];
+  /** Lesuitval waarvoor al een webhook is verstuurd. */
+  sentCancellationIds: string[];
   privacyMode: boolean;
   alarm: AlarmSettings;
   /** Waar de leerling op school zit (lokaal/gebouw) voor de route-link. */

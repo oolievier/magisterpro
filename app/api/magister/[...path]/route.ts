@@ -49,10 +49,8 @@ async function proxy(request: NextRequest, segments: string[]) {
     const res = await fetch(upstream, init);
     const contentType = res.headers.get("content-type") || "";
     const buffer = await res.arrayBuffer();
-    const headers = new Headers({
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": "*",
-    });
+    // De proxy wordt door de app zelf (same-origin) aangeroepen: geen wildcard CORS.
+    const headers = new Headers({ "Cache-Control": "no-store" });
 
     // JSON/tekst blijft beschikbaar voor de gewone API-calls. Bijlagen (PDF,
     // image, zip, ...) moeten als binaire body met hun echte MIME-type terug,

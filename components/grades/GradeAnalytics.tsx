@@ -7,28 +7,30 @@ import {
 } from "recharts";
 import { TrendingUp, Radar as RadarIcon, Medal, Flame, Target, Activity } from "lucide-react";
 import { useApp } from "@/app/providers";
-import { monthlyTrend, profileAverages, gradeRecords, formatGrade, subjectStats } from "@/lib/calculations/grades";
+import { monthlyTrend, profileAverages, gradeRecords, formatGrade, subjectStats, isExamYear } from "@/lib/calculations/grades";
 import { shortDate } from "@/lib/format";
 import { StatCard, Pill } from "@/components/ui/Primitives";
 
 const tooltipStyle = { background: "#111119", border: "1px solid rgba(255,255,255,.12)", borderRadius: 12, fontSize: 12 };
 
 export function GradeAnalytics() {
-  const { data } = useApp();
-  const trend = useMemo(() => monthlyTrend(data.grades, data.subjects), [data.grades, data.subjects]);
-  const profiles = useMemo(() => profileAverages(data.grades, data.subjects), [data.grades, data.subjects]);
-  const records = useMemo(() => gradeRecords(data.grades, data.subjects), [data.grades, data.subjects]);
+  const { data, state } = useApp();
+  const level = state.connection.level;
+  const examYear = isExamYear(level);
+  const trend = useMemo(() => monthlyTrend(data.grades, data.subjects, level), [data.grades, data.subjects, level]);
+  const profiles = useMemo(() => profileAverages(data.grades, data.subjects, level), [data.grades, data.subjects, level]);
+  const records = useMemo(() => gradeRecords(data.grades, data.subjects, level), [data.grades, data.subjects, level]);
   const bars = useMemo(() => data.subjects
-    .map((s) => ({ subject: s, stats: subjectStats(s.id, data.grades) }))
+    .map((s) => ({ subject: s, stats: subjectStats(s.id, data.grades, [], level) }))
     .filter(({ stats }) => stats.count > 0 && Number.isFinite(stats.average))
     .map(({ subject: s, stats }) => ({ name: s.short, value: Number(stats.average.toFixed(2)), color: s.color }))
-    .sort((a, b) => b.value - a.value), [data.subjects, data.grades]);
+    .sort((a, b) => b.value - a.value), [data.subjects, data.grades, level]);
 
   return (
     <section className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="panel p-5">
-          <p className="mb-4 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-white/80"><TrendingUp size={15} className="text-accent" /> Gemiddelde ontwikkeling dit schooljaar</p>
+          <p className="mb-4 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-white/80"><TrendingUp size={15} className="text-accent" /> {examYear ? "Gemiddelde" : "Voortgangs"}ontwikkeling dit schooljaar</p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trend}>
@@ -59,7 +61,7 @@ export function GradeAnalytics() {
       </div>
 
       <div className="panel p-5">
-        <p className="mb-4 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-white/80"><Activity size={15} className="text-accent" /> Vakken gerangschikt op gemiddelde</p>
+        <p className="mb-4 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-white/80"><Activity size={15} className="text-accent" /> Vakken gerangschikt op {examYear ? "gemiddelde" : "voortgang"}</p>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={bars} layout="vertical" margin={{ left: 10, right: 20 }}>

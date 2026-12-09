@@ -81,7 +81,7 @@ export function Sidebar() {
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {!collapsed && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-white/25">Werkplek</p>}
         {NAV.map((item) => {
-          const active = pathname === item.href;
+          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           return (
             <Link

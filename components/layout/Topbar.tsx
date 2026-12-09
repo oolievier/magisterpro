@@ -16,7 +16,7 @@ export function Topbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () 
   const pathname = usePathname();
   const { now, data, choiceGroups, state, setPrivacy } = useApp();
   const [alertsOpen, setAlertsOpen] = useState(false);
-  const label = NAV.find((n) => n.href === pathname)?.label ?? (pathname === "/settings" ? "Instellingen" : "MagisterPro");
+  const label = NAV.find((n) => pathname === n.href || pathname.startsWith(`${n.href}/`))?.label ?? (pathname === "/settings" ? "Instellingen" : "MagisterPro");
 
   const unenrolled = choiceGroups.filter((g) => g.mandatory && !state.enrollments[g.id]);
   const soonAssignments = data.eloAssignments.filter((e) => e.status === "open" && hoursUntil(e.deadline, now) <= 48);

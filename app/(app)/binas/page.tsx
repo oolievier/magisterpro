@@ -2,9 +2,10 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
-  ArrowLeft, ArrowRight, BookOpenCheck, ExternalLink, FileImage, FlaskConical,
-  Hash, Loader2, Search, X,
+  ArrowLeft, ArrowRight, BookOpenCheck, BookOpenText, ExternalLink, FileImage,
+  FlaskConical, Hash, Loader2, Search, X,
 } from "lucide-react";
 import { Pill, StatCard } from "@/components/ui/Primitives";
 import {
@@ -137,7 +138,10 @@ export default function BinasPage() {
             De complete 7e editie, doorzoekbaar op tabelnummer, onderwerp en formule.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/binas/lezen" className="btn-primary !py-2 text-xs">
+            <BookOpenText size={14} /> Hele BINAS openen
+          </Link>
           <Pill tone="accent">7e editie</Pill>
           <Pill tone="neutral">{data.meta.tableCount} tabellen</Pill>
           <Pill tone="neutral">{formatNumber(data.meta.sourcePages)} scans</Pill>
@@ -187,9 +191,14 @@ export default function BinasPage() {
             </button>
           ))}
         </div>
-        <p className="mt-3 text-[11px] text-slate-400">
-          Zoeken werkt op tabelnummer, titel en de herkende tekst van alle scans. Gebruik bijvoorbeeld “35”, “formules” of “soortelijke warmte”.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-slate-400">
+            Zoeken werkt op tabelnummer, titel en de herkende tekst van alle scans. Gebruik bijvoorbeeld “35”, “formules” of “soortelijke warmte”.
+          </p>
+          <Link href="/binas/lezen" className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-accent hover:underline">
+            Hele BINAS doorbladeren <ArrowRight size={12} />
+          </Link>
+        </div>
       </div>
 
       {selected && (

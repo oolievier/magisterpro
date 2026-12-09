@@ -37,6 +37,7 @@ const START_ROUTES: { href: string; label: string }[] = [
   { href: "/grades", label: "Cijfers" },
   { href: "/planner", label: "Planner" },
   { href: "/study", label: "Leren" },
+  { href: "/binas", label: "BINAS" },
   { href: "/pta", label: "PTA" },
   { href: "/elo", label: "ELO" },
   { href: "/messages", label: "Berichten" },
